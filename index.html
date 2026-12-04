@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FBF6EC">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="교육 보드">
+<title>📚 우리집 교육 보드</title>
+<link rel="stylesheet" href="css/app.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">📚</span>
+      <div class="brandtext">
+        <h1>우리집 교육 보드</h1>
+        <p class="sub">사월이네 기본 + 곁다리</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="btnPrint" class="mini" title="PDF로 저장 · 인쇄">📄 PDF</button>
+    </div>
+  </header>
+
+  <div class="stickyhead">
+    <nav class="viewtabs" id="viewTabs" aria-label="화면 전환">
+      <button data-view="books" class="on">📚 문제집</button>
+      <button data-view="charts">📊 그래프</button>
+      <button data-view="timeline">🗓️ 타임라인</button>
+    </nav>
+
+    <div class="kidbar">
+      <div class="kidtabs" id="kidTabs" aria-label="아이 선택">
+        <button data-kid="minguk" class="on">👦 민국 <small>초1</small></button>
+        <button data-kid="ijoon">👶 이준 <small>5세</small></button>
+        <button data-kid="all">📊 전체</button>
+      </div>
+    </div>
+  </div>
+
+  <main id="main"></main>
+
+  <button id="fab" class="fab" aria-label="책 추가">+ 책 추가</button>
+
+  <div class="syncbar" id="syncbar">불러오는 중…</div>
+
+  <!-- 추가·수정 시트 -->
+  <div class="sheet-wrap" id="sheetWrap" hidden>
+    <div class="sheet-bg" data-close="1"></div>
+    <form class="sheet" id="bookForm" autocomplete="off">
+      <div class="sheet-head">
+        <h2 id="sheetTitle">책 추가</h2>
+        <button type="button" class="x" data-close="1" aria-label="닫기">✕</button>
+      </div>
+
+      <label class="fld">
+        <span>책 이름</span>
+        <input id="fTitle" type="text" placeholder="예) 디딤돌 기본+응용 2-2" required maxlength="60">
+      </label>
+
+      <div class="fld">
+        <span>아이</span>
+        <div class="seg" id="fKid">
+          <button type="button" data-v="minguk" class="on">👦 민국</button>
+          <button type="button" data-v="ijoon">👶 이준</button>
+        </div>
+      </div>
+
+      <div class="fld">
+        <span>과목</span>
+        <div class="seg wrap" id="fSubject">
+          <button type="button" data-v="math" class="on">🔢 수학</button>
+          <button type="button" data-v="english">🔤 영어</button>
+          <button type="button" data-v="korean">📖 국어</button>
+          <button type="button" data-v="etc">🎨 기타/교구</button>
+        </div>
+      </div>
+
+      <div class="fld">
+        <span>구분</span>
+        <div class="seg" id="fTrack">
+          <button type="button" data-v="base" class="on">사공방 기본</button>
+          <button type="button" data-v="side">곁다리</button>
+        </div>
+      </div>
+
+      <label class="fld">
+        <span>단계 / 시기</span>
+        <input id="fStage" type="text" list="stageList" placeholder="예) 초1·2학기, 겨울방학, 유아 5~6세" maxlength="30">
+        <datalist id="stageList">
+          <option value="초1·2학기"></option>
+          <option value="겨울방학"></option>
+          <option value="초2·1학기"></option>
+          <option value="여름방학"></option>
+          <option value="유아 5~6세"></option>
+          <option value="7세 예비초"></option>
+        </datalist>
+      </label>
+
+      <div class="fld">
+        <span>상태</span>
+        <div class="seg st" id="fStatus">
+          <button type="button" data-v="doing" class="on">🟢 푸는 중</button>
+          <button type="button" data-v="waiting">🟡 책장 대기</button>
+          <button type="button" data-v="done">✅ 완료</button>
+        </div>
+      </div>
+
+      <label class="fld">
+        <span>한 줄 메모</span>
+        <input id="fMemo" type="text" placeholder="예) 과외 진행 중" maxlength="80">
+      </label>
+
+      <div class="sheet-foot">
+        <button type="button" class="btn ghost" id="btnDeleteBook" hidden>🗑️ 삭제</button>
+        <button type="submit" class="btn primary">저장</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 삭제 확인 -->
+  <div class="sheet-wrap center" id="confirmWrap" hidden>
+    <div class="sheet-bg" data-close="1"></div>
+    <div class="confirm">
+      <p id="confirmText">삭제할까요?</p>
+      <div class="confirm-btns">
+        <button type="button" class="btn ghost" data-close="1">취소</button>
+        <button type="button" class="btn danger" id="confirmYes">삭제</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <!-- 인쇄·PDF 전용 -->
+  <section id="printDoc" class="printdoc" aria-hidden="true"></section>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
