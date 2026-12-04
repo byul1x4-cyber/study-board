@@ -34,7 +34,7 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
 /* ===== 화면 탭 ===== */
 .stickyhead{position:sticky;top:0;z-index:30;background:var(--paper);padding-bottom:2px}
 .viewtabs{
-  display:grid;grid-template-columns:repeat(3,1fr);gap:4px;
+  display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:2px;
   background:#F1E6D4;border:1px solid var(--line);border-radius:14px;padding:4px;
 }
 .viewtabs button{
@@ -43,13 +43,13 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
 }
 .viewtabs button.on{background:#fff;color:#4A3418;box-shadow:0 3px 10px -6px rgba(90,62,30,.6)}
 
-/* ===== 아이 탭 ===== */
+/* ===== 아이 탭 (1단 · 두 아이 50:50) ===== */
 .kidbar{background:var(--paper)}
-.kidtabs{display:grid;grid-template-columns:1fr 1fr .9fr;gap:6px;padding:10px 0 8px}
+.kidtabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 0 7px}
 .kidtabs button{
   border:1px solid var(--line);background:#FFFDF8;border-radius:12px;
-  padding:9px 4px;font-size:13px;font-weight:800;color:#7A6248;letter-spacing:-.02em;
-  display:flex;align-items:center;justify-content:center;gap:3px;
+  padding:11px 4px;font-size:14px;font-weight:850;color:#7A6248;letter-spacing:-.02em;
+  display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;
 }
 .kidtabs button small{font-size:10.5px;font-weight:700;color:#A89076}
 .kidtabs button.on{background:#2F6A3E;border-color:#2F6A3E;color:#fff;box-shadow:0 6px 14px -10px rgba(47,106,62,.9)}
@@ -82,16 +82,23 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
   background:var(--card);border:1px solid var(--line);border-radius:14px;
   padding:11px 12px 10px;box-shadow:var(--shadow);position:relative;
 }
-.card.done{opacity:.72}
+.card.done{opacity:.82}
 .card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
-.badge{
-  flex:0 0 auto;border-radius:999px;padding:7px 11px;font-size:11.5px;font-weight:850;
-  border:1px solid transparent;letter-spacing:-.01em;min-height:32px;min-width:80px;
-  touch-action:manipulation;
+
+/* 카드 안 상태 3단 버튼 */
+.stseg{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:9px;
+  background:#F3E9D9;border:1px solid #E7D7BE;border-radius:11px;padding:3px;
 }
-.badge.doing{background:#E1EFD8;color:#2F6A3E;border-color:#C6E0BA}
-.badge.waiting{background:#FCEBCF;color:#A65C06;border-color:#F2D6A6}
-.badge.done{background:#EDE9E1;color:#6F665B;border-color:#DDD6C9}
+.stseg button{
+  border:1px solid transparent;background:transparent;border-radius:8px;
+  padding:8px 1px;font-size:11.5px;font-weight:850;color:#8A715A;letter-spacing:-.03em;
+  min-height:36px;white-space:nowrap;touch-action:manipulation;transition:.15s;
+}
+.stseg button:not(.on):active{background:#FFFDF8}
+.stseg button.on[data-setstatus="doing"]{background:#2F6A3E;border-color:#2F6A3E;color:#fff;box-shadow:0 4px 10px -8px rgba(47,106,62,.9)}
+.stseg button.on[data-setstatus="waiting"]{background:#D9861F;border-color:#D9861F;color:#fff;box-shadow:0 4px 10px -8px rgba(217,134,31,.9)}
+.stseg button.on[data-setstatus="done"]{background:#6F665B;border-color:#6F665B;color:#fff;box-shadow:0 4px 10px -8px rgba(111,102,91,.9)}
 .card h3{font-size:15px;font-weight:800;letter-spacing:-.02em;line-height:1.32;margin-top:2px;word-break:keep-all}
 .card .meta{font-size:11.5px;font-weight:700;color:var(--muted);margin-top:4px;display:flex;flex-wrap:wrap;gap:3px 6px}
 .card .memo{

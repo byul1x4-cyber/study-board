@@ -13,7 +13,7 @@
     etc:     { label: '기타/교구', icon: '🎨' }
   };
   var STAT = {
-    doing:   { label: '푸는 중', icon: '🟢' },
+    doing:   { label: '하는 중', icon: '🟢' },
     waiting: { label: '책장 대기', icon: '🟡' },
     done:    { label: '완료', icon: '✅' }
   };
@@ -46,7 +46,7 @@
   }
 
   /* ---------- 데이터 ---------- */
-  function inKid(b) { return ui.kid === 'all' || b.kid === ui.kid; }
+  function inKid(b) { return b.kid === ui.kid; }
   function inSubject(b) { return ui.subject === 'all' || b.subject === ui.subject; }
   function scope() { return books.filter(function (b) { return inKid(b) && inSubject(b); }); }
   function visible() {
@@ -82,7 +82,7 @@
     html += '</div>';
     html += '<div class="statrow" id="statusChips">';
     html += '<button data-status="all" class="' + (ui.status === 'all' ? 'on' : '') + '"><b>' + c.total + '</b>전체</button>';
-    html += '<button data-status="doing" class="s-doing ' + (ui.status === 'doing' ? 'on' : '') + '"><b>' + c.doing + '</b>푸는 중</button>';
+    html += '<button data-status="doing" class="s-doing ' + (ui.status === 'doing' ? 'on' : '') + '"><b>' + c.doing + '</b>하는 중</button>';
     html += '<button data-status="waiting" class="s-waiting ' + (ui.status === 'waiting' ? 'on' : '') + '"><b>' + c.waiting + '</b>책장 대기</button>';
     html += '<button data-status="done" class="s-done ' + (ui.status === 'done' ? 'on' : '') + '"><b>' + c.done + '</b>완료</button>';
     html += '</div>';
@@ -102,10 +102,8 @@
     return '<button data-subject="' + v + '" class="' + (on ? 'on' : '') + '">' + label + '</button>';
   }
   function cardHtml(b) {
-    var s = STAT[b.status] || STAT.waiting;
     var sj = SUBJ[b.subject] || SUBJ.etc;
     var meta = [];
-    if (ui.kid === 'all') meta.push(KID[b.kid] ? KID[b.kid].icon + ' ' + KID[b.kid].label : '');
     meta.push(sj.icon + ' ' + sj.label);
     meta.push(TRACK[b.track] || TRACK.base);
     if (b.stage) meta.push(b.stage);
@@ -113,16 +111,26 @@
       '<article class="card ' + esc(b.status) + '" data-id="' + esc(b.id) + '">' +
         '<div class="card-top">' +
           '<h3>' + esc(b.title) + '</h3>' +
-          '<button class="badge ' + esc(b.status) + '" data-act="cycle" data-id="' + esc(b.id) + '" ' +
-            'aria-label="상태 바꾸기 (누를 때마다 푸는 중 → 대기 → 완료)">' + s.icon + ' ' + s.label + '</button>' +
         '</div>' +
         '<p class="meta">' + meta.filter(Boolean).map(function (m) { return '<span>' + esc(m) + '</span>'; }).join('') + '</p>' +
         (b.memo ? '<p class="memo">' + esc(b.memo) + '</p>' : '') +
+        statusSeg(b) +
         '<div class="card-foot">' +
           '<button data-act="edit" data-id="' + esc(b.id) + '">✏️ 수정</button>' +
           '<button data-act="del" data-id="' + esc(b.id) + '" class="del">🗑️ 삭제</button>' +
         '</div>' +
       '</article>';
+  }
+  /* 카드 안 3단 상태 버튼 — 한 번 누르면 바로 저장 */
+  function statusSeg(b) {
+    var h = '<div class="stseg" role="group" aria-label="상태 바꾸기">';
+    ['doing', 'waiting', 'done'].forEach(function (k) {
+      var on = b.status === k;
+      h += '<button data-act="set" data-id="' + esc(b.id) + '" data-setstatus="' + k + '" ' +
+        'class="' + k + (on ? ' on' : '') + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+        STAT[k].icon + ' ' + STAT[k].label + '</button>';
+    });
+    return h + '</div>';
   }
 
   /* ---------- 그래프 탭 ---------- */
@@ -143,7 +151,7 @@
       '<div class="ringtxt"><b>' + pct + '%</b><span>완료율</span></div></div>';
     html += '<div class="sumstats">' +
       '<div><span>전체</span><b>' + c.total + '권</b></div>' +
-      '<div class="c-doing"><span>🟢 푸는 중</span><b>' + c.doing + '</b></div>' +
+      '<div class="c-doing"><span>🟢 하는 중</span><b>' + c.doing + '</b></div>' +
       '<div class="c-waiting"><span>🟡 책장 대기</span><b>' + c.waiting + '</b></div>' +
       '<div class="c-done"><span>✅ 완료</span><b>' + c.done + '</b></div>' +
       '</div></div></div>';
@@ -159,7 +167,7 @@
       var p = function (n) { return (n / cc.total * 100).toFixed(2) + '%'; };
       html += '<div class="barrow">' +
         '<div class="bl"><span>' + SUBJ[k].icon + ' ' + SUBJ[k].label + '</span>' +
-          '<em>' + cc.total + '권 · 완료 ' + cc.done + ' · 푸는 중 ' + cc.doing + '</em></div>' +
+          '<em>' + cc.total + '권 · 완료 ' + cc.done + ' · 하는 중 ' + cc.doing + '</em></div>' +
         '<div class="sbar">' +
           (cc.done ? '<span class="done" style="width:' + p(cc.done) + '"></span>' : '') +
           (cc.doing ? '<span class="doing" style="width:' + p(cc.doing) + '"></span>' : '') +
@@ -168,7 +176,7 @@
     });
     if (!anySubj) html += '<div class="empty">아직 책이 없어요.</div>';
     html += '</div><div class="legend">' +
-      '<span><i style="background:#2F6A3E"></i>푸는 중</span>' +
+      '<span><i style="background:#2F6A3E"></i>하는 중</span>' +
       '<span><i style="background:#D9861F"></i>책장 대기</span>' +
       '<span><i style="background:#A9A196"></i>완료</span></div></div></div>';
 
@@ -184,25 +192,13 @@
       '<div class="tbar"><span class="side" style="width:' + (side / tot * 100).toFixed(2) + '%"></span></div></div>';
     html += '</div></div></div>';
 
-    /* 아이별 (전체일 때) */
-    if (ui.kid === 'all') {
-      html += '<div class="section"><h2>아이별</h2><div class="panel"><div class="split">';
-      ['minguk', 'ijoon'].forEach(function (k) {
-        var cc = counts(books.filter(function (b) { return b.kid === k; }));
-        var p2 = cc.total ? Math.round(cc.done / cc.total * 100) : 0;
-        html += '<div><span>' + KID[k].icon + ' ' + KID[k].label + ' (' + KID[k].age + ')</span>' +
-          '<b>' + cc.total + '권 · ' + p2 + '%</b><br>' +
-          '<span>🟢 ' + cc.doing + ' · 🟡 ' + cc.waiting + ' · ✅ ' + cc.done + '</span></div>';
-      });
-      html += '</div></div></div>';
-    }
     html += '<p class="tl-note">문제집 탭에서 상태를 바꾸면 이 그래프도 바로 따라와요.</p>';
     main.innerHTML = html;
   }
 
   /* ---------- 타임라인 탭 ---------- */
   function renderTimeline() {
-    var kids = ui.kid === 'all' ? ['minguk', 'ijoon'] : [ui.kid];
+    var kids = [ui.kid];
     var html = '';
     kids.forEach(function (k) {
       var rows = (window.TIMELINE && window.TIMELINE[k]) || [];
@@ -264,11 +260,10 @@
     for (var i = 0; i < books.length; i++) if (books[i].id === id) return books[i];
     return null;
   }
-  var CYCLE = { doing: 'waiting', waiting: 'done', done: 'doing' };
-  function cycle(id) {
+  /* 상태를 원하는 값으로 바로 — 한 번 누르면 즉시 저장 */
+  function setStatus(id, next) {
     var b = findBook(id);
-    if (!b) return;
-    var next = CYCLE[b.status] || 'doing';
+    if (!b || !STAT[next] || b.status === next) return;
     BoardStore.mutate(function (s) {
       s.books.forEach(function (x) { if (x.id === id) { x.status = next; x.updatedAt = Date.now(); } });
     }, true);
@@ -293,7 +288,7 @@
     $('fTitle').value = b ? b.title : '';
     $('fStage').value = b ? (b.stage || '') : '';
     $('fMemo').value = b ? (b.memo || '') : '';
-    segPick($('fKid'), b ? safeKid(b.kid) : (ui.kid === 'all' ? 'minguk' : ui.kid));
+    segPick($('fKid'), b ? safeKid(b.kid) : safeKid(ui.kid));
     segPick($('fSubject'), b ? b.subject : (ui.subject === 'all' ? 'math' : ui.subject));
     segPick($('fTrack'), b ? b.track : 'base');
     segPick($('fStatus'), b ? b.status : (ui.status === 'all' ? 'waiting' : ui.status));
@@ -362,7 +357,7 @@
 
   /* ---------- 인쇄 / PDF ---------- */
   function buildPrint() {
-    var h = '<h1>📚 우리집 교육 보드</h1><p class="psub">사월이네 기본 + 곁다리 · ' + today() + ' 기준 · 상태: 🟢 푸는 중 / 🟡 책장 대기 / ✅ 완료</p>';
+    var h = '<h1>📚 우리집 교육 보드</h1><p class="psub">사월이네 기본 + 곁다리 · ' + today() + ' 기준 · 상태: 🟢 하는 중 / 🟡 책장 대기 / ✅ 완료</p>';
     ['minguk', 'ijoon'].forEach(function (k, idx) {
       var arr = books.filter(function (b) { return b.kid === k; });
       arr.sort(function (a, b) {
@@ -430,7 +425,7 @@
     }
     if (t.dataset.subject) { ui.subject = t.dataset.subject; render(); return; }
     if (t.dataset.status) { ui.status = t.dataset.status; render(); return; }
-    if (t.dataset.act === 'cycle') { cycle(t.dataset.id); return; }
+    if (t.dataset.act === 'set') { setStatus(t.dataset.id, t.dataset.setstatus); return; }
     if (t.dataset.act === 'edit') { openSheet(t.dataset.id); return; }
     if (t.dataset.act === 'del') { askDelete(t.dataset.id); return; }
   });

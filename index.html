@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="교육 보드">
 <title>📚 우리집 교육 보드</title>
-<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/app.css?v=2">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="icon" href="assets/icon-192.png">
@@ -29,19 +29,18 @@
   </header>
 
   <div class="stickyhead">
+    <div class="kidbar">
+      <div class="kidtabs" id="kidTabs" aria-label="아이 선택">
+        <button data-kid="minguk" class="on">👦 민국 <small>초1</small></button>
+        <button data-kid="ijoon">👶 이준 <small>5세</small></button>
+      </div>
+    </div>
+
     <nav class="viewtabs" id="viewTabs" aria-label="화면 전환">
       <button data-view="books" class="on">📚 문제집</button>
       <button data-view="charts">📊 그래프</button>
       <button data-view="timeline">🗓️ 타임라인</button>
     </nav>
-
-    <div class="kidbar">
-      <div class="kidtabs" id="kidTabs" aria-label="아이 선택">
-        <button data-kid="minguk" class="on">👦 민국 <small>초1</small></button>
-        <button data-kid="ijoon">👶 이준 <small>5세</small></button>
-        <button data-kid="all">📊 전체</button>
-      </div>
-    </div>
   </div>
 
   <main id="main"></main>
@@ -106,7 +105,7 @@
       <div class="fld">
         <span>상태</span>
         <div class="seg st" id="fStatus">
-          <button type="button" data-v="doing" class="on">🟢 푸는 중</button>
+          <button type="button" data-v="doing" class="on">🟢 하는 중</button>
           <button type="button" data-v="waiting">🟡 책장 대기</button>
           <button type="button" data-v="done">✅ 완료</button>
         </div>
@@ -143,8 +142,8 @@
 <!-- 인쇄·PDF 전용 (body 바로 아래 — 인쇄 시 .app 전체를 숨기기 때문) -->
 <section id="printDoc" class="printdoc" aria-hidden="true"></section>
 
-<script src="js/data.js"></script>
-<script src="js/store.js"></script>
-<script src="js/app.js"></script>
+<script src="js/data.js?v=2"></script>
+<script src="js/store.js?v=2"></script>
+<script src="js/app.js?v=2"></script>
 </body>
 </html>
