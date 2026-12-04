@@ -35,6 +35,11 @@ with sync_playwright() as p:
         .map(e => e.getAttribute('href') || e.getAttribute('src')).join(' ')''')
     check('에셋 ?v=5', assets.count('v=5') == 5 and 'v=4' not in assets, assets)
 
+    sub = pg.inner_text('.brandtext .sub')
+    check('헤더 부제 = 사공방 기본 + 기타', sub.strip() == '사공방 기본 + 기타', sub)
+    gone = pg.evaluate('''() => (document.body.innerText.match(/곁다리/g) || []).length''')
+    check('화면에 "곁다리" 0회', gone == 0, str(gone))
+
     # 구조
     struct = pg.evaluate('''() => {
       const cards = [...document.querySelectorAll('article.card')];
@@ -130,6 +135,11 @@ with sync_playwright() as p:
     pg.wait_for_timeout(500)
     title = pg.input_value('#fTitle')
     check('✏️ 수정 시트 열림', bool(title) and not pg.is_hidden('#sheetWrap'), title)
+    tracks = pg.eval_on_selector_all('#fTrack button', 'els => els.map(e => e.textContent.trim())')
+    check('구분 버튼 = 사공방 기본 / 사공방 기타', tracks == ['사공방 기본', '사공방 기타'], str(tracks))
+    seg_on = pg.eval_on_selector('#fTrack button.on', 'e => e.textContent.trim()')
+    card_track = pg.eval_on_selector(f'article.card[data-id="{cid}"] .meta', 'e => e.innerText')
+    check('수정 시트 구분 = 카드 구분과 일치', seg_on in card_track, f'{seg_on} / {card_track}')
     pg.click('#sheetWrap .x')
     pg.wait_for_timeout(300)
     check('수정 시트 닫힘(저장 안 함)', pg.is_hidden('#sheetWrap'))
@@ -156,10 +166,21 @@ with sync_playwright() as p:
     pg.click('#kidTabs button[data-kid="minguk"]')
     pg.wait_for_timeout(400)
     pg.click('#viewTabs button[data-view="charts"]')
-    pg.wait_for_timeout(500)
-    check('그래프 탭 정상', '완료율' in pg.inner_text('#main'))
+    pg.wait_for_timeout(600)
+    chart = pg.inner_text('#main')
+    check('그래프 탭 정상', '완료율' in chart)
+    check('그래프 범례 = 사공방 기타', '사공방 기타' in chart and '곁다리' not in chart)
     pg.click('#viewTabs button[data-view="books"]')
     pg.wait_for_timeout(500)
+
+    # PDF 인쇄 문서(화면만)
+    pg.evaluate('window.print = function(){}')
+    pg.click('#btnPrint')
+    pg.wait_for_timeout(500)
+    pdoc = pg.inner_text('#printDoc')
+    check('PDF에도 "곁다리" 없음', '곁다리' not in pdoc and '사공방' in pdoc)
+    check('PDF 표 생성', pg.eval_on_selector_all('#printDoc tbody tr', 'e => e.length') > 0)
+
     pg.click('#brandHome')
     pg.wait_for_timeout(500)
 

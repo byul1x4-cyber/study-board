@@ -216,12 +216,12 @@ window.RESOURCES = {
   /* ---------- C. 로드맵 표 이미지 (2026-12-04 비서실에 넣은 표 그대로) ---------- */
   roadmaps: [
     { id: 'rm-workbooks', icon: '📚',
-      title: '사월이네+곁다리 전과목 문제집 총정리',
+      title: '사공방 기본+기타 전과목 문제집 총정리',
       sub: '수학·영어·국어 × 유아(이준)·초1~2(민국)·초3+ 한 장',
       thumb: 'assets/edu/workbooks-master-thumb.jpg', src: 'assets/edu/workbooks-master.png', ratio: '760 / 558' },
     { id: 'rm-minguk', icon: '👦',
       title: '민국이 수학·학습 로드맵',
-      sub: '2026.12 ~ 2027.12 · 초1 → 초2 (사공방 기본 + 곁다리)',
+      sub: '2026.12 ~ 2027.12 · 초1 → 초2 (사공방 기본 + 기타)',
       thumb: 'assets/edu/minguk-roadmap-thumb.jpg', src: 'assets/edu/minguk-roadmap.png', ratio: '760 / 537' },
     { id: 'rm-ijoon', icon: '👶',
       title: '이준이 사공방 로드맵',

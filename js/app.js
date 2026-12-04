@@ -17,7 +17,7 @@
     waiting: { label: '책장 대기', icon: '🟡' },
     done:    { label: '완료', icon: '✅' }
   };
-  var TRACK = { base: '사공방 기본', side: '곁다리' };
+  var TRACK = { base: '사공방 기본', side: '사공방 기타' };
   var RES = window.RESOURCES || { categories: [], library: [], roadmaps: [], memos: [] };
   var RES_STATE = { '': { label: '미체크', icon: '' }, own: { label: '📚 보유', icon: '📚' }, done: { label: '✅ 완료', icon: '✅' } };
 
@@ -848,7 +848,7 @@
     html += '<div class="section"><h2>구분별 비중</h2><div class="panel"><div class="track">';
     html += '<div class="trow"><div class="tl"><span>🟩 사공방 기본</span><em>' + base + '권 · ' + basePct + '%</em></div>' +
       '<div class="tbar"><span class="base" style="width:' + (base / tot * 100).toFixed(2) + '%"></span></div></div>';
-    html += '<div class="trow"><div class="tl"><span>🟧 곁다리</span><em>' + side + '권 · ' + sidePct + '%</em></div>' +
+    html += '<div class="trow"><div class="tl"><span>🟧 사공방 기타</span><em>' + side + '권 · ' + sidePct + '%</em></div>' +
       '<div class="tbar"><span class="side" style="width:' + (side / tot * 100).toFixed(2) + '%"></span></div></div>';
     html += '</div></div></div>';
 
@@ -864,7 +864,7 @@
       var rows = (window.TIMELINE && window.TIMELINE[k]) || [];
       html += '<div class="tl-kid"><div class="tl-kidhead">' +
         '<h2>' + KID[k].icon + ' ' + KID[k].label + '</h2>' +
-        '<span>' + (k === 'minguk' ? '초1~2 · 사월이네공방 기본 + 곁다리' : '유아 5~7세 · 교구·소리 중심') + '</span></div><ol class="tl">';
+        '<span>' + (k === 'minguk' ? '초1~2 · 사공방 기본 + 기타' : '유아 5~7세 · 교구·소리 중심') + '</span></div><ol class="tl">';
       rows.forEach(function (r) {
         html += '<li class="tl-item ' + (r.now ? 'now' : '') + '">' +
           '<div class="tl-card">' +
@@ -872,14 +872,14 @@
               (r.now ? '<em class="here">📍 지금 여기</em>' : '') + '</div>' +
             '<div class="tl-rows">' +
               (r.base ? row('base', '사공방 기본', r.base) : '') +
-              (r.side ? row('side', '곁다리', r.side) : '') +
+              (r.side ? row('side', '사공방 기타', r.side) : '') +
               (r.eng ? row('eng', '영어', r.eng) : '') +
               (r.kor ? row('kor', '국어', r.kor) : '') +
             '</div></div></li>';
       });
       html += '</ol></div>';
     });
-    /* 접이식 로드맵 표 (사월이네 기본 뼈대 + 곁다리) */
+    /* 접이식 로드맵 표 (사공방 기본 뼈대 + 기타) */
     html += '<details class="roadmap"><summary>🗺️ 로드맵 표로 보기</summary>';
     kids.forEach(function (k) {
       var rm = (window.ROADMAP && window.ROADMAP[k]) || null;
@@ -888,7 +888,7 @@
       html += '<table class="rmtable"><tbody>';
       rm.rows.forEach(function (r) {
         html += '<tr><th>' + esc(r.subject) + '</th><td>' + esc(r.base) +
-          (r.side ? '<span class="rmside">곁다리 · ' + esc(r.side) + '</span>' : '') + '</td></tr>';
+          (r.side ? '<span class="rmside">사공방 기타 · ' + esc(r.side) + '</span>' : '') + '</td></tr>';
       });
       html += '</tbody></table>';
     });
@@ -1050,7 +1050,7 @@
 
   /* ---------- 인쇄 / PDF ---------- */
   function buildPrint() {
-    var h = '<h1>📚 우리집 교육 보드</h1><p class="psub">사월이네 기본 + 곁다리 · ' + today() + ' 기준 · 상태: 🟢 하는 중 / 🟡 책장 대기 / ✅ 완료</p>';
+    var h = '<h1>📚 우리집 교육 보드</h1><p class="psub">사공방 기본 + 기타 · ' + today() + ' 기준 · 상태: 🟢 하는 중 / 🟡 책장 대기 / ✅ 완료</p>';
     ['minguk', 'ijoon'].forEach(function (k, idx) {
       var arr = books.filter(function (b) { return b.kid === k; });
       arr.sort(function (a, b) {
