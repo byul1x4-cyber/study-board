@@ -3,6 +3,10 @@
    문서: families/fam_f3beeff6afe2190f5450cad9  (다모아 가족 문서와 별개)
    · state      : 문제집 16권 + 진행 상태 (기존 그대로)
    · resources  : 📖 교육자료 전집·교재 보유/완료 체크 (별도 필드, books는 건드리지 않음)
+   · customResources  : 사용자가 직접 추가한 전집·교재 항목
+   · customCategories : 사용자가 만든 새 영역
+   · customPosts      : 사용자가 새로 쓴 교육자료 글
+   · resourceEdits    : 기본 글·항목의 제목/부제/본문/이름 덮어쓰기
    ========================================================= */
 window.BoardStore = (function () {
   'use strict';
@@ -19,13 +23,15 @@ window.BoardStore = (function () {
   var DOC_ID = 'fam_f3beeff6afe2190f5450cad9';
   var LS_KEY = 'study-board-state-v1';
   var LS_RES = 'study-board-res-checks-v1';
+  var LS_X = 'study-board-res-extra-v1';
 
   var state = null;
   var resources = {};
+  var extra = { res: [], cats: [], posts: [], edits: {} };
   var db = null, docRef = null, fsSet = null;
   var mode = 'local';
   var onRemote = null, onResRemote = null;
-  var pushTimer = null, resPushTimer = null;
+  var pushTimer = null, resPushTimer = null, extraTimer = null;
   var lastError = null;
 
   function readLS() {
@@ -40,12 +46,28 @@ window.BoardStore = (function () {
   function writeLSRes(v) {
     try { localStorage.setItem(LS_RES, JSON.stringify(v)); } catch (e) {}
   }
+  function readLSX() {
+    try { return JSON.parse(localStorage.getItem(LS_X) || 'null'); } catch (e) { return null; }
+  }
+  function writeLSX(v) {
+    try { localStorage.setItem(LS_X, JSON.stringify(v)); } catch (e) {}
+  }
   function clone(v) { return JSON.parse(JSON.stringify(v)); }
   function errText(e) {
     if (!e) return '알 수 없는 오류';
     return [e.code, e.message].filter(Boolean).join(': ') || String(e);
   }
   function isMap(v) { return v && typeof v === 'object' && !Array.isArray(v); }
+  function isArr(v) { return Array.isArray(v); }
+  function normExtra(d) {
+    var o = {
+      res: isArr(d.customResources) ? d.customResources : [],
+      cats: isArr(d.customCategories) ? d.customCategories : [],
+      posts: isArr(d.customPosts) ? d.customPosts : [],
+      edits: isMap(d.resourceEdits) ? d.resourceEdits : {}
+    };
+    return o;
+  }
   function seedState() {
     var now = Date.now();
     var books = (window.SEED_BOOKS || []).map(function (b, i) {
@@ -71,11 +93,15 @@ window.BoardStore = (function () {
 
         return fs.getDoc(ref).then(function (snap) {
           if (snap.exists() && snap.data() && snap.data().state && Array.isArray(snap.data().state.books)) {
-            var remote = snap.data().state;
-            state = clone(remote);
+            var d0 = snap.data();
+            state = clone(d0.state);
             writeLS(state);
-            var rr = snap.data().resources;
-            if (isMap(rr)) { resources = clone(rr); writeLSRes(resources); }
+            if (isMap(d0.resources)) { resources = clone(d0.resources); writeLSRes(resources); }
+            if (isArr(d0.customResources) || isArr(d0.customCategories) ||
+                isArr(d0.customPosts) || isMap(d0.resourceEdits)) {
+              extra = clone(normExtra(d0));
+              writeLSX(extra);
+            }
           } else {
             /* 문서가 비어 있으면 지금 데이터(초기 16권)를 올린다 — merge로 다른 필드 보존 */
             state = state || seedState();
@@ -91,6 +117,16 @@ window.BoardStore = (function () {
               resources = clone(d.resources);
               writeLSRes(resources);
               if (onResRemote) onResRemote(resources);
+            }
+            /* 사용자가 추가한 전집·새 영역·새 글·고친 글 — 다른 기기에서 바뀌면 따라온다 */
+            if (isArr(d.customResources) || isArr(d.customCategories) ||
+                isArr(d.customPosts) || isMap(d.resourceEdits)) {
+              var nx = normExtra(d);
+              if (JSON.stringify(nx) !== JSON.stringify(extra)) {
+                extra = clone(nx);
+                writeLSX(extra);
+                if (onResRemote) onResRemote(resources);
+              }
             }
             if (!d.state || !Array.isArray(d.state.books)) return;
             if (state && d.state.updatedAt === state.updatedAt) return;
@@ -122,12 +158,37 @@ window.BoardStore = (function () {
     fsSet(docRef, { resources: clone(resources), resourcesUpdatedAt: Date.now() }, { merge: true })
       .catch(function (e) { lastError = errText(e); });
   }
+  function pushExtra() {
+    if (mode !== 'firebase' || !docRef || !fsSet) return;
+    fsSet(docRef, {
+      customResources: clone(extra.res),
+      customCategories: clone(extra.cats),
+      customPosts: clone(extra.posts),
+      resourceEdits: clone(extra.edits),
+      customUpdatedAt: Date.now()
+    }, { merge: true }).catch(function (e) { lastError = errText(e); });
+  }
+  function queueExtra() {
+    writeLSX(extra);
+    clearTimeout(extraTimer);
+    extraTimer = setTimeout(pushExtra, 350);
+  }
+  function upsert(list, obj, key) {
+    var found = false;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i][key] === obj[key]) { list[i] = obj; found = true; break; }
+    }
+    if (!found) list.push(obj);
+    return list;
+  }
 
   /* 모듈이 열릴 때 이 기기 저장값(없으면 초기 16권)을 먼저 잡아 둔다 */
   state = readLS();
   if (!state || !Array.isArray(state.books)) state = seedState();
   var savedRes = readLSRes();
   if (isMap(savedRes)) resources = savedRes;
+  var savedX = readLSX();
+  if (isMap(savedX)) extra = clone(normExtra(savedX));
 
   return {
     init: function (onRemoteChange, onResourcesChange) {
@@ -172,6 +233,59 @@ window.BoardStore = (function () {
       resPushTimer = setTimeout(pushResources, 400);
       return resources;
     },
-    resetLocal: function () { state = seedState(); writeLS(state); return state; }
+    resetLocal: function () { state = seedState(); writeLS(state); return state; },
+
+    /* ---------- 📖 사용자가 추가·수정한 교육자료 ---------- */
+    getCustomResources: function () { return extra.res; },
+    getCustomCategories: function () { return extra.cats; },
+    getCustomPosts: function () { return extra.posts; },
+    getEdits: function () { return extra.edits; },
+
+    /* 전집 항목 추가·수정 (id로 같은 항목을 찾아 교체) */
+    saveCustomResource: function (item) {
+      if (!item || !item.id) return extra.res;
+      upsert(extra.res, clone(item), 'id');
+      queueExtra();
+      return extra.res;
+    },
+    removeCustomResource: function (id) {
+      extra.res = extra.res.filter(function (x) { return x.id !== id; });
+      queueExtra();
+      return extra.res;
+    },
+    saveCustomCategory: function (cat) {
+      if (!cat || !cat.id) return extra.cats;
+      upsert(extra.cats, clone(cat), 'id');
+      queueExtra();
+      return extra.cats;
+    },
+    removeCustomCategory: function (id) {
+      extra.cats = extra.cats.filter(function (x) { return x.id !== id; });
+      queueExtra();
+      return extra.cats;
+    },
+
+    /* 새 교육자료 글 */
+    saveCustomPost: function (post) {
+      if (!post || !post.id) return extra.posts;
+      upsert(extra.posts, clone(post), 'id');
+      queueExtra();
+      return extra.posts;
+    },
+    removeCustomPost: function (id) {
+      extra.posts = extra.posts.filter(function (x) { return x.id !== id; });
+      queueExtra();
+      return extra.posts;
+    },
+
+    /* 기본 글·항목 덮어쓰기 (null이면 원본으로 복구) */
+    setEdit: function (id, obj) {
+      if (!id) return extra.edits;
+      var next = clone(extra.edits);
+      if (obj) next[id] = obj; else delete next[id];
+      extra.edits = next;
+      queueExtra();
+      return extra.edits;
+    }
   };
 })();

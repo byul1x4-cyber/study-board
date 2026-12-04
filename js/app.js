@@ -21,10 +21,11 @@
   var RES = window.RESOURCES || { categories: [], library: [], roadmaps: [], memos: [] };
   var RES_STATE = { '': { label: '미체크', icon: '' }, own: { label: '📚 보유', icon: '📚' }, done: { label: '✅ 완료', icon: '✅' } };
 
-  var ui = { view: 'books', kid: 'minguk', subject: 'all', status: 'all', res: 'all', q: '' };
+  var ui = { view: 'books', kid: 'minguk', subject: 'all', status: 'all', res: 'all', q: '', resMode: false };
   var books = [];
   var editingId = null;
   var deletingId = null;
+  var deletingKind = 'book';
   var toastTimer = null;
 
   var $ = function (id) { return document.getElementById(id); };
@@ -138,12 +139,52 @@
   /* ---------- 📖 교육자료 탭 ---------- */
   function nrm(s) { if (!s) return ''; try { return String(s).toLowerCase().replace(/\s+/g, ''); } catch (e) { return ''; } }
   function resChecks() { return BoardStore.getResources() || {}; }
+
+  /* ---------- 사용자가 추가·수정한 교육자료 ---------- */
+  var resClosed = {};
+  function custRes() { return (BoardStore.getCustomResources && BoardStore.getCustomResources()) || []; }
+  function custCats() { return (BoardStore.getCustomCategories && BoardStore.getCustomCategories()) || []; }
+  function custPosts() { return (BoardStore.getCustomPosts && BoardStore.getCustomPosts()) || []; }
+  function editsMap() { return (BoardStore.getEdits && BoardStore.getEdits()) || {}; }
+  function itemName(it) {
+    var e = editsMap()[it.id];
+    return (e && e.name) ? e.name : (it.name || '');
+  }
+  function hasSome(arr, fn) {
+    for (var i = 0; i < arr.length; i++) if (fn(arr[i])) return true;
+    return false;
+  }
+  function allCats() {
+    var out = (RES.categories || []).slice();
+    custCats().forEach(function (cc) {
+      if (!hasSome(out, function (c) { return c.id === cc.id; })) {
+        out.push({ id: cc.id, icon: cc.icon || '📎', name: cc.name, groups: [] });
+      }
+    });
+    custRes().forEach(function (it) {
+      if (!hasSome(out, function (c) { return c.id === it.cat; })) {
+        out.push({ id: it.cat, icon: '📎', name: '내가 추가', groups: [] });
+      }
+    });
+    return out;
+  }
+  function custOfCat(id) {
+    return custRes().filter(function (x) { return x.cat === id; })
+      .sort(function (a, b) { return (a.createdAt || 0) - (b.createdAt || 0); });
+  }
+  function findCust(id) {
+    var out = null;
+    custRes().forEach(function (x) { if (x.id === id) out = x; });
+    return out;
+  }
+
   function resItems() {
     var out = [];
-    (RES.categories || []).forEach(function (c) {
+    allCats().forEach(function (c) {
       (c.groups || []).forEach(function (g) {
         (g.steps || []).forEach(function (s) { out.push({ it: s, cat: c, group: g }); });
       });
+      custOfCat(c.id).forEach(function (it) { out.push({ it: it, cat: c, group: null, custom: true }); });
     });
     return out;
   }
@@ -183,13 +224,14 @@
     return '<span class="rpil">' + RES_STATE[v].label + '</span>';
   }
 
-  /* 목록 카드 10장 — 누르면 글 페이지로 */
-  function resEntries() {
+  /* 목록 카드 — 누르면 글 페이지로 (기본 글 + 내가 쓴 글) */
+  function baseEntries() {
     var c = resCounts().all;
     var done = c.own + c.done;
-    return [
+    var catN = allCats().length;
+    var list = [
       { id: 'books', cats: ['books'], icon: '📚', title: '엄마표 전집 · 독서 풀 리스트',
-        sub: '12개 영역 연령순 · 보유/완료 체크 가능', kind: 'books',
+        sub: catN + '개 영역 연령순 · 보유/완료 체크 가능', kind: 'books',
         badge: (done ? '✔ ' + done + '/' : '') + c.total + '개' },
       { id: 'lib-sci-roadmap', cats: ['subject', 'roadmap'], icon: '🔬', title: '사공방 과학 로드맵 (22년 개정)',
         sub: '스텝 원장님 공지 · 초1~고등 방향', kind: 'lib', ref: 'l-sci-roadmap', imgs: ['rm-science'] },
@@ -210,10 +252,34 @@
       { id: 'workbooks', cats: ['roadmap'], icon: '📋', title: '전과목 문제집 총정리 표',
         sub: '수학·영어·국어 × 유아·초1~2·초3+', kind: 'kid', imgs: ['rm-workbooks'] }
     ];
+    custPosts().forEach(function (p) {
+      list.push({
+        id: p.id, cats: [p.cat || 'memo'], icon: p.icon || '📝',
+        title: p.title || '(제목 없음)', sub: p.sub || '내가 쓴 교육자료 글',
+        kind: 'post', ref: p.id, body: p.body || ''
+      });
+    });
+    return list;
+  }
+  /* 기본 글에 사용자가 고친 제목·부제·본문을 덮어쓴다 */
+  function resEntries() {
+    var list = baseEntries();
+    var ed = editsMap();
+    list.forEach(function (e) {
+      if (e.kind === 'post') return;
+      var o = ed[e.id];
+      if (!o) return;
+      if (o.title) e.title = o.title;
+      if (o.subtitle) e.sub = o.subtitle;
+      if (typeof o.body === 'string' && o.body.trim()) e.body = o.body;
+      e.edited = true;
+    });
+    return list;
   }
   function resEntryHay(e, q) {
     if (!q) return true;
     var txt = [e.title, e.sub].join(' ');
+    if (e.body) txt += ' ' + e.body;
     if (e.kind === 'books') {
       resItems().forEach(function (x) { txt += ' ' + x.it.name + ' ' + x.cat.name; });
     }
@@ -233,18 +299,20 @@
 
   function renderResources() {
     if (ui.detail) { renderResDetail(); return; }
-    var chips = [['all', '전체'], ['books', '📚 전집·독서'], ['subject', '🏫 사공방 과목별'], ['roadmap', '🖼️ 로드맵 표']];
+    var chips = [['all', '전체'], ['books', '📚 전집·독서'], ['subject', '🏫 사공방 과목별'], ['roadmap', '🖼️ 로드맵 표'], ['memo', '📝 우리집 메모']];
     var h = '<div class="res-top">';
     h += '<div class="chips" id="resChips">';
     chips.forEach(function (c) {
       h += '<button data-rescat="' + c[0] + '" class="' + (ui.res === c[0] ? 'on' : '') + '">' + c[1] + '</button>';
     });
     h += '</div>';
+    h += '<div class="res-tools">';
     h += '<div class="res-search"><span class="ico">🔍</span>' +
       '<input id="resSearch" type="search" inputmode="search" autocomplete="off" ' +
       'placeholder="전집·교재·로드맵 찾기" value="' + esc(ui.q) + '" aria-label="교육자료 검색">' +
       '<button type="button" id="resClear" class="clr"' + (ui.q ? '' : ' hidden') + '>✕</button></div>';
-    h += '<div class="res-stat" id="resStat">' + resStatHtml() + '</div>';
+    h += '<button type="button" class="resaddpost" data-postadd="1">＋ 글 추가</button>';
+    h += '</div>';
     h += '</div>';
     h += '<div id="resList">' + resListHtml() + '</div>';
     main.innerHTML = h;
@@ -282,9 +350,18 @@
     var q = nrm(ui.q);
     var h = '<div class="rdetail">';
     h += '<div class="rbar"><button type="button" class="rback" data-resback="1">← 목록으로</button>' +
-      '<b>' + e.icon + ' ' + esc(e.title) + '</b></div>';
+      '<b>' + e.icon + ' ' + esc(e.title) + '</b>' +
+      '<button type="button" class="redit" data-postedit="' + esc(e.id) + '">✏️ 편집</button></div>';
     h += '<article class="rarticle">';
-    h += '<header class="rdhead"><p class="rkicker">📖 교육자료</p><h1>' + e.icon + ' ' + esc(e.title) + '</h1><p class="rsub">' + esc(e.sub) + '</p></header>';
+    h += '<header class="rdhead"><p class="rkicker">📖 교육자료</p><h1>' + e.icon + ' ' + esc(e.title) + '</h1><p class="rsub">' + esc(e.sub) + '</p>' +
+      (e.edited ? '<span class="redited">✏️ 내가 고친 글</span>' : '') + '</header>';
+
+    /* 내가 쓴 글 본문 / 기본 글에 덧붙인 메모 */
+    if (e.kind === 'post') {
+      if (e.body) h += bodyBlockHtml(e.body, '');
+    } else if (e.body) {
+      h += bodyBlockHtml(e.body, '✏️ 내가 적은 메모');
+    }
 
     if (e.kind === 'books') h += resBooksDetail(q);
     if (e.kind === 'lib') {
@@ -303,43 +380,89 @@
     h += '</article></div>';
     main.innerHTML = h;
   }
+  function bodyBlockHtml(body, title) {
+    var parts = String(body).split(/\n{2,}/);
+    return '<section class="rblock memo rbody">' +
+      (title ? '<header><h3>' + esc(title) + '</h3></header>' : '') +
+      '<div class="rbodytext">' + parts.map(function (p) {
+        return '<p>' + esc(p).replace(/\n/g, '<br>') + '</p>';
+      }).join('') + '</div></section>';
+  }
 
   function resBooksDetail(q) {
     var rc = resChecks();
     var counts = resCounts().per;
+    var cats = allCats();
     var h = '<div class="rsec">';
-    h += '<div class="rsechead"><h2>12개 영역</h2><span>보낸 목록 그대로 · 요약 없음</span></div>';
-    h += '<p class="rhint">항목을 누를 때마다 <b>미체크 → 📚 보유 · 보는중 → ✅ 완료</b> 로 바뀌고 바로 저장돼요.</p>';
-    (RES.categories || []).forEach(function (c) {
+    /* 진행 바는 이 상세 페이지 안에서만 (목록 화면은 깔끔하게) */
+    h += '<div class="res-stat rstat" id="resStat">' + resStatHtml() + '</div>';
+    h += '<div class="raddbar">' +
+      '<button type="button" class="raddbtn" data-addcat="">＋ 전집 추가</button>' +
+      '<button type="button" class="rmode' + (ui.resMode ? ' on' : '') + '" data-resmode="1">' +
+        (ui.resMode ? '✔ 이름 수정 끝' : '✏️ 이름 수정') + '</button></div>';
+    h += '<p class="rhint">항목을 누를 때마다 <b>미체크 → 📚 보유 · 보는중 → ✅ 완료</b> 로 바뀌고 바로 저장돼요.' +
+      (ui.resMode ? ' 지금은 <b>이름 수정</b> 상태 — 항목 옆 ✏️ 로 이름을 고칠 수 있어요.' : '') + '</p>';
+    h += '<div class="rsechead"><h2>' + cats.length + '개 영역</h2><span>보낸 목록 그대로 · 요약 없음</span></div>';
+
+    cats.forEach(function (c) {
       var rows = '';
       (c.groups || []).forEach(function (g) {
         var steps = g.steps || [];
         var glabel = g.label || '';
         var groupHit = q && (nrm(glabel).indexOf(q) >= 0 || nrm(c.name).indexOf(q) >= 0);
-        var pick = steps.filter(function (s) { return !q || groupHit || nrm(s.name).indexOf(q) >= 0; });
+        var pick = steps.filter(function (s) { return !q || groupHit || nrm(itemName(s)).indexOf(q) >= 0; });
         if (!pick.length) return;
         rows += '<div class="rgrp' + (steps.length > 1 ? ' flow' : '') + '">';
         if (glabel && steps.length > 1) rows += '<p class="rglabel">' + esc(glabel) + '</p>';
-        pick.forEach(function (s) {
-          var idx = steps.indexOf(s) + 1;
-          var st = rc[s.id] || '';
-          rows += '<button type="button" class="ritem ' + st + '" data-resitem="' + esc(s.id) + '" data-state="' + st + '" aria-pressed="' + (st ? 'true' : 'false') + '">' +
-            (steps.length > 1 ? '<span class="rstep">' + idx + '</span>' : '') +
-            '<span class="rname">' + esc(s.name) + '</span>' + resPill(st) + '</button>';
-        });
+        pick.forEach(function (s) { rows += baseItemHtml(s, steps, rc); });
         rows += '</div>';
       });
+
+      var cust = custOfCat(c.id).filter(function (it) {
+        return !q || nrm(c.name).indexOf(q) >= 0 || nrm(it.name + ' ' + (it.note || '')).indexOf(q) >= 0;
+      });
+      if (cust.length) {
+        rows += '<div class="rgrp cust"><p class="rglabel cust">✏️ 내가 추가한 항목</p>' +
+          cust.map(function (it) { return custItemHtml(it, rc); }).join('') + '</div>';
+      }
       if (!rows) return;
+
       var p = counts[c.id] || { total: 0, own: 0, done: 0 };
       var pct = p.total ? Math.round((p.own + p.done) / p.total * 100) : 0;
-      h += '<details class="rcat" open data-catx="' + esc(c.id) + '">';
-      h += '<summary><span class="rci">' + c.icon + '</span><b>' + esc(c.name) + '</b>' +
+      var closed = !!resClosed[c.id];
+      h += '<section class="rcat' + (closed ? ' closed' : '') + '" data-catx="' + esc(c.id) + '">';
+      h += '<div class="rcathead">' +
+        '<button type="button" class="rctog" data-cattog="' + esc(c.id) + '" aria-expanded="' + (closed ? 'false' : 'true') + '">' +
+          '<span class="rci">' + (c.icon || '📎') + '</span><b>' + esc(c.name) + '</b></button>' +
         '<em data-catcount="' + esc(c.id) + '">' + (p.own + p.done) + '/' + p.total + '</em>' +
-        '<i class="rcbar"><u style="width:' + pct + '%"></u></i></summary>';
-      h += '<div class="rrows">' + rows + '</div></details>';
+        '<button type="button" class="rcadd" data-addcat="' + esc(c.id) + '" aria-label="' + esc(c.name) + '에 추가">＋</button>' +
+        '</div>';
+      h += '<i class="rcbar"><u style="width:' + pct + '%"></u></i>';
+      h += '<div class="rrows">' + rows + '</div></section>';
     });
     h += '</div>';
     return h;
+  }
+
+  function baseItemHtml(s, steps, rc) {
+    var idx = steps.indexOf(s) + 1;
+    var st = rc[s.id] || '';
+    var btn = '<button type="button" class="ritem ' + st + '" data-resitem="' + esc(s.id) + '" data-state="' + st + '" aria-pressed="' + (st ? 'true' : 'false') + '">' +
+      (steps.length > 1 ? '<span class="rstep">' + idx + '</span>' : '') +
+      '<span class="rname">' + esc(itemName(s)) + '</span>' + resPill(st) + '</button>';
+    if (!ui.resMode) return btn;
+    return '<div class="rrow-cust">' + btn +
+      '<button type="button" class="iact" data-resedit="' + esc(s.id) + '" aria-label="이름 수정">✏️</button></div>';
+  }
+  function custItemHtml(it, rc) {
+    var st = rc[it.id] || '';
+    return '<div class="rrow-cust">' +
+      '<button type="button" class="ritem ' + st + '" data-resitem="' + esc(it.id) + '" data-state="' + st + '" aria-pressed="' + (st ? 'true' : 'false') + '">' +
+        '<span class="rname">' + esc(it.name) +
+          (it.note ? '<em class="rnote">' + esc(it.note) + '</em>' : '') + '</span>' +
+        resPill(st) + '</button>' +
+      '<button type="button" class="iact" data-resedit="' + esc(it.id) + '" aria-label="수정">✏️</button>' +
+      '<button type="button" class="iact del" data-resdel="' + esc(it.id) + '" aria-label="삭제">🗑️</button></div>';
   }
 
   function resImgHtml(id) {
@@ -384,9 +507,12 @@
       var p = per[id];
       if (!p) continue;
       els[i].textContent = (p.own + p.done) + '/' + p.total;
-      var bar = els[i].parentNode.querySelector('.rcbar u');
+      var box = els[i].closest('.rcat');
+      var bar = box ? box.querySelector('.rcbar u') : null;
       if (bar) bar.style.width = (p.total ? Math.round((p.own + p.done) / p.total * 100) : 0) + '%';
     }
+    var stat = $('resStat');
+    if (stat) stat.innerHTML = resStatHtml();
   }
   function toggleResItem(btn) {
     var id = btn.dataset.resitem;
@@ -400,6 +526,240 @@
   function refreshResList() {
     var box = $('resList');
     if (box) box.innerHTML = resListHtml();
+  }
+
+  /* =========================================================
+     전집 항목 추가·수정·삭제 시트
+     ========================================================= */
+  var resEditingId = null;
+  var resBaseMode = false;
+
+  function fillCatSelect(chosen) {
+    var sel = $('rCat');
+    var cats = allCats();
+    var h = '';
+    cats.forEach(function (c) {
+      h += '<option value="' + esc(c.id) + '">' + (c.icon || '📎') + ' ' + esc(c.name) + '</option>';
+    });
+    h += '<option value="__new">＋ 새 영역 직접 입력</option>';
+    sel.innerHTML = h;
+    var pick = chosen || (cats[0] ? cats[0].id : '__new');
+    sel.value = pick;
+    if (sel.value !== pick) sel.value = '__new';
+  }
+
+  function openResSheet(itemId, catId) {
+    resEditingId = itemId || null;
+    resBaseMode = false;
+    var custom = itemId ? findCust(itemId) : null;
+    var base = null;
+    if (itemId && !custom) {
+      resItems().forEach(function (x) { if (x.it.id === itemId) base = x; });
+      resBaseMode = !!base;
+      if (base) catId = base.cat.id;
+    }
+    $('resSheetTitle').textContent = resBaseMode ? '이름 수정' : (custom ? '전집 수정' : '전집 추가');
+    fillCatSelect(custom ? custom.cat : catId);
+    $('rCatFld').hidden = resBaseMode;
+    $('rNoteFld').hidden = resBaseMode;
+    $('rStateFld').hidden = resBaseMode;
+    $('rNewCatFld').hidden = true;
+    $('rNewCat').value = '';
+    $('rName').value = custom ? custom.name : (base ? itemName(base.it) : '');
+    $('rNote').value = custom ? (custom.note || '') : '';
+    segPick($('rState'), custom ? (resChecks()[custom.id] || '') : '');
+    $('rStateLabel').textContent = custom ? '상태' : '초기 상태';
+    $('btnDeleteRes').hidden = !custom;
+    $('resSheetWrap').hidden = false;
+    setTimeout(function () { $('rName').focus(); }, 70);
+  }
+  function closeResForm() {
+    $('resSheetWrap').hidden = true;
+    resEditingId = null;
+    resBaseMode = false;
+  }
+
+  function saveResItem(ev) {
+    ev.preventDefault();
+    var name = $('rName').value.trim();
+    if (!name) { $('rName').focus(); toast('이름을 적어 주세요'); return; }
+    var now = Date.now();
+
+    /* 기본 항목은 이름만 바꿀 수 있다 (원래 이름으로 되돌리면 덮어쓰기 삭제) */
+    if (resBaseMode) {
+      var b = null;
+      resItems().forEach(function (x) { if (x.it.id === resEditingId) b = x; });
+      if (!b) { closeResForm(); return; }
+      var orig = b.it.name || '';
+      var ed = editsMap()[resEditingId] || {};
+      var next = {
+        title: ed.title, subtitle: ed.subtitle, body: ed.body,
+        name: (name === orig ? null : name), updatedAt: now
+      };
+      var keep = false;
+      Object.keys(next).forEach(function (k) { if (k !== 'updatedAt' && next[k]) keep = true; });
+      BoardStore.setEdit(resEditingId, keep ? next : null);
+      closeResForm();
+      toast(name === orig ? '원래 이름으로 되돌렸어요' : '이름을 바꿨어요');
+      render();
+      return;
+    }
+
+    var catId = $('rCat').value;
+    if (catId === '__new') {
+      var cn = $('rNewCat').value.trim();
+      if (!cn) { $('rNewCat').focus(); toast('새 영역 이름을 적어 주세요'); return; }
+      catId = 'cc' + now.toString(36);
+      BoardStore.saveCustomCategory({ id: catId, name: cn, icon: '📎', createdAt: now });
+    }
+    var existing = resEditingId ? findCust(resEditingId) : null;
+    var item = {
+      id: existing ? existing.id : ('cr' + now.toString(36) + Math.floor(Math.random() * 100)),
+      cat: catId,
+      name: name,
+      note: $('rNote').value.trim(),
+      createdAt: existing ? (existing.createdAt || now) : now,
+      updatedAt: now
+    };
+    BoardStore.saveCustomResource(item);
+    BoardStore.setResource(item.id, segValue($('rState')));
+    resClosed[catId] = false;
+    closeResForm();
+    toast(existing ? '수정했어요' : '전집을 추가했어요');
+    render();
+  }
+
+  function askDeleteRes(id) {
+    var it = findCust(id);
+    if (!it) return;
+    deletingKind = 'res';
+    deletingId = id;
+    $('confirmText').textContent = '"' + it.name + '"을(를) 목록에서 지울까요?';
+    $('confirmWrap').hidden = false;
+  }
+
+  /* =========================================================
+     교육자료 글 쓰기·편집 시트
+     ========================================================= */
+  var postEditingId = null;   /* 내가 쓴 글 id */
+  var postEntryId = null;     /* 고치는 중인 글 id (기본 글 포함) */
+  var POST_ICON = { subject: '🏫', roadmap: '🖼️', memo: '📝' };
+
+  function openPostSheet(entryId) {
+    postEditingId = null;
+    postEntryId = null;
+    var e = null;
+    if (entryId) resEntries().forEach(function (x) { if (x.id === entryId) e = x; });
+    var post = (e && e.kind === 'post') ? (custPosts().filter(function (p) { return p.id === e.id; })[0] || null) : null;
+    var isNew = !e;
+
+    $('postSheetTitle').textContent = isNew ? '글 추가' : (post ? '글 수정' : '글 편집');
+    $('pCatFld').hidden = !(isNew || post);
+    segPick($('pCat'), (post && post.cat) || 'memo');
+    $('pTitle').value = e ? e.title : '';
+    $('pSub').value = e ? (e.sub || '') : '';
+    $('pBody').value = e ? (e.body || '') : '';
+    $('pBody').placeholder = (isNew || post)
+      ? '자유롭게 적어 주세요. 줄바꿈 그대로 보여요.'
+      : '이 글 아래에 덧붙일 메모 · 비워 두면 원래 내용만 보여요';
+    $('btnDeletePost').hidden = !post;
+    $('btnResetPost').hidden = !(e && !isNew && e.kind !== 'post' && e.edited);
+    postEditingId = post ? post.id : null;
+    postEntryId = e ? e.id : null;
+    $('postSheetWrap').hidden = false;
+    setTimeout(function () { $('pTitle').focus(); }, 70);
+  }
+  function closePostForm() {
+    $('postSheetWrap').hidden = true;
+    postEditingId = null;
+    postEntryId = null;
+  }
+
+  function savePost(ev) {
+    ev.preventDefault();
+    var title = $('pTitle').value.trim();
+    if (!title) { $('pTitle').focus(); toast('제목을 적어 주세요'); return; }
+    var sub = $('pSub').value.trim();
+    var body = $('pBody').value;
+    var now = Date.now();
+
+    /* 내가 쓴 글 수정 */
+    if (postEditingId) {
+      var p = custPosts().filter(function (x) { return x.id === postEditingId; })[0];
+      BoardStore.saveCustomPost({
+        id: postEditingId,
+        cat: segValue($('pCat')) || (p && p.cat) || 'memo',
+        icon: (p && p.icon) || POST_ICON[segValue($('pCat'))] || '📝',
+        title: title, sub: sub, body: body,
+        createdAt: (p && p.createdAt) || now, updatedAt: now
+      });
+      closePostForm();
+      toast('글을 고쳤어요');
+      render();
+      return;
+    }
+
+    /* 기본 글 덮어쓰기 */
+    if (postEntryId) {
+      var ob = null;
+      baseEntries().forEach(function (x) { if (x.id === postEntryId) ob = x; });
+      var patch = { updatedAt: now };
+      var any = false;
+      if (ob && title !== (ob.title || '')) { patch.title = title; any = true; }
+      if (ob && sub !== (ob.sub || '')) { patch.subtitle = sub; any = true; }
+      if (body.trim()) { patch.body = body; any = true; }
+      BoardStore.setEdit(postEntryId, any ? patch : null);
+      var pid = postEntryId;
+      closePostForm();
+      toast('글을 고쳤어요');
+      render();
+      if (pid && ui.detail) { /* 상세 미리보기 유지 */ }
+      return;
+    }
+
+    /* 새 글 */
+    var cat = segValue($('pCat')) || 'memo';
+    var id = 'post' + now.toString(36) + Math.floor(Math.random() * 1000);
+    BoardStore.saveCustomPost({
+      id: id, cat: cat, icon: POST_ICON[cat] || '📝',
+      title: title, sub: sub, body: body, createdAt: now, updatedAt: now
+    });
+    closePostForm();
+    toast('글을 추가했어요');
+    openResEntry(id);
+  }
+
+  function askDeletePost(id) {
+    var p = custPosts().filter(function (x) { return x.id === id; })[0];
+    if (!p) return;
+    deletingKind = 'post';
+    deletingId = id;
+    $('confirmText').textContent = '"' + (p.title || '글') + '"을(를) 지울까요?';
+    $('confirmWrap').hidden = false;
+  }
+
+  /* ---------- 처음 화면으로 (헤더 누르면) ---------- */
+  function goHome() {
+    ui.view = 'books';
+    ui.kid = 'minguk';
+    ui.subject = 'all';
+    ui.status = 'all';
+    ui.res = 'all';
+    ui.q = '';
+    ui.detail = null;
+    ui.resMode = false;
+    document.body.classList.remove('detail-open');
+    document.body.classList.remove('lb-open');
+    $('sheetWrap').hidden = true;
+    $('confirmWrap').hidden = true;
+    $('resSheetWrap').hidden = true;
+    $('postSheetWrap').hidden = true;
+    var lb = $('lightbox');
+    if (lb) { lb.hidden = true; $('lbImg').src = ''; }
+    resEditingId = null; resBaseMode = false; postEditingId = null; postEntryId = null;
+    try { history.pushState({}, '', location.pathname + location.search); } catch (e) {}
+    render();
+    window.scrollTo({ top: 0 });
   }
 
   /* 글 페이지 라우팅 — 해시로 뒤로가기 연동 */
@@ -643,6 +1003,7 @@
   function askDelete(id) {
     var b = findBook(id);
     if (!b) return;
+    deletingKind = 'book';
     deletingId = id;
     $('confirmText').textContent = '"' + b.title + '"을(를) 삭제할까요?';
     $('confirmWrap').hidden = false;
@@ -650,6 +1011,37 @@
   function doDelete() {
     var id = deletingId;
     if (!id) return;
+    var kind = deletingKind;
+
+    if (kind === 'res') {
+      var it = findCust(id);
+      var catId = it ? it.cat : null;
+      BoardStore.removeCustomResource(id);
+      BoardStore.setResource(id, '');
+      /* 새로 만든 영역에 남은 항목이 없으면 영역도 같이 정리 */
+      if (catId) {
+        var isCustCat = hasSome(custCats(), function (c) { return c.id === catId; });
+        if (isCustCat && !custRes().filter(function (x) { return x.cat === catId; }).length) {
+          BoardStore.removeCustomCategory(catId);
+        }
+      }
+      $('confirmWrap').hidden = true;
+      deletingId = null; deletingKind = 'book';
+      toast('목록에서 지웠어요');
+      render();
+      return;
+    }
+
+    if (kind === 'post') {
+      BoardStore.removeCustomPost(id);
+      if (ui.detail === id) { ui.detail = null; document.body.classList.remove('detail-open'); }
+      $('confirmWrap').hidden = true;
+      deletingId = null; deletingKind = 'book';
+      toast('글을 지웠어요');
+      render();
+      return;
+    }
+
     BoardStore.mutate(function (s) {
       s.books = s.books.filter(function (x) { return x.id !== id; });
     }, true);
@@ -689,16 +1081,32 @@
     var stTxt = { own: '📚 보유', done: '✅ 완료' };
     h += '<p class="pgbreak"></p>';
     h += '<h2>📖 교육자료 · 엄마표 전집·교재·보드게임</h2>';
-    (RES.categories || []).forEach(function (c) {
-      h += '<table><colgroup><col style="width:22%"><col><col style="width:16%"></colgroup>' +
-        '<thead><tr><th>' + c.icon + ' ' + c.name + '</th><th>전집·교재</th><th>내 체크</th></tr></thead><tbody>';
+    (allCats()).forEach(function (c) {
+      var body = '';
       (c.groups || []).forEach(function (g) {
         (g.steps || []).forEach(function (s, i) {
-          h += '<tr><td>' + (i === 0 ? esc(g.label || '') : '') + '</td><td>' + esc(s.name) + '</td><td class="st">' +
+          body += '<tr><td>' + (i === 0 ? esc(g.label || '') : '') + '</td><td>' + esc(itemName(s)) + '</td><td class="st">' +
             (stTxt[rc[s.id]] || '미체크') + '</td></tr>';
         });
       });
-      h += '</tbody></table>';
+      custOfCat(c.id).forEach(function (it) {
+        body += '<tr><td>내가 추가</td><td>' + esc(it.name) +
+          (it.note ? ' <span style="color:#777">· ' + esc(it.note) + '</span>' : '') + '</td><td class="st">' +
+          (stTxt[rc[it.id]] || '미체크') + '</td></tr>';
+      });
+      if (!body) return;
+      h += '<table><colgroup><col style="width:22%"><col><col style="width:16%"></colgroup>' +
+        '<thead><tr><th>' + (c.icon || '📎') + ' ' + esc(c.name) + '</th><th>전집·교재</th><th>내 체크</th></tr></thead><tbody>' +
+        body + '</tbody></table>';
+    });
+    h += '<p class="pgbreak"></p>';
+    h += '<h2>📝 내가 쓴 글</h2>';
+    if (!custPosts().length) h += '<p>아직 내가 쓴 글이 없습니다.</p>';
+    custPosts().forEach(function (p) {
+      h += '<h3>' + (p.icon || '📝') + ' ' + esc(p.title) + (p.sub ? ' <small>(' + esc(p.sub) + ')</small>' : '') + '</h3>';
+      String(p.body || '').split(/\n{2,}/).forEach(function (para) {
+        if (para.trim()) h += '<p>' + esc(para).replace(/\n/g, '<br>') + '</p>';
+      });
     });
     h += '<p class="pgbreak"></p>';
     h += '<h2>🏫 사공방 정리 · 로드맵</h2>';
@@ -749,6 +1157,43 @@
     if (e.target.closest('#kidTabs button')) {
       ui.kid = e.target.closest('button').dataset.kid;
       render();
+      return;
+    }
+    if (e.target.closest('#brandHome')) {
+      goHome();
+      return;
+    }
+    if (e.target.closest('[data-postadd]')) {
+      openPostSheet(null);
+      return;
+    }
+    if (e.target.closest('[data-postedit]')) {
+      openPostSheet(e.target.closest('[data-postedit]').dataset.postedit);
+      return;
+    }
+    if (e.target.closest('[data-addcat]')) {
+      openResSheet(null, e.target.closest('[data-addcat]').dataset.addcat || null);
+      return;
+    }
+    if (e.target.closest('[data-cattog]')) {
+      var tg = e.target.closest('[data-cattog]');
+      var cbox = tg.closest('.rcat');
+      var cls = cbox ? cbox.classList.toggle('closed') : false;
+      resClosed[tg.dataset.cattog] = cls;
+      tg.setAttribute('aria-expanded', cls ? 'false' : 'true');
+      return;
+    }
+    if (e.target.closest('[data-resmode]')) {
+      ui.resMode = !ui.resMode;
+      render();
+      return;
+    }
+    if (e.target.closest('[data-resedit]')) {
+      openResSheet(e.target.closest('[data-resedit]').dataset.resedit);
+      return;
+    }
+    if (e.target.closest('[data-resdel]')) {
+      askDeleteRes(e.target.closest('[data-resdel]').dataset.resdel);
       return;
     }
     if (e.target.closest('[data-resopen]')) {
@@ -806,7 +1251,9 @@
       var wrap = t.closest('.sheet-wrap');
       if (wrap) wrap.hidden = true;
       if (wrap && wrap.id === 'sheetWrap') editingId = null;
-      if (wrap && wrap.id === 'confirmWrap') deletingId = null;
+      if (wrap && wrap.id === 'confirmWrap') { deletingId = null; deletingKind = 'book'; }
+      if (wrap && wrap.id === 'resSheetWrap') { resEditingId = null; resBaseMode = false; }
+      if (wrap && wrap.id === 'postSheetWrap') { postEditingId = null; postEntryId = null; }
       return;
     }
     if (t.dataset.subject) { ui.subject = t.dataset.subject; render(); return; }
@@ -818,6 +1265,28 @@
 
   $('fab').addEventListener('click', function () { openSheet(null); });
   $('bookForm').addEventListener('submit', saveBook);
+  $('resForm').addEventListener('submit', saveResItem);
+  $('postForm').addEventListener('submit', savePost);
+  $('btnDeleteRes').addEventListener('click', function () {
+    var id = resEditingId;
+    closeResForm();
+    if (id) askDeleteRes(id);
+  });
+  $('btnDeletePost').addEventListener('click', function () {
+    var id = postEditingId;
+    closePostForm();
+    if (id) askDeletePost(id);
+  });
+  $('btnResetPost').addEventListener('click', function () {
+    var id = postEntryId;
+    closePostForm();
+    if (id) { BoardStore.setEdit(id, null); toast('원본으로 되돌렸어요'); render(); }
+  });
+  $('rCat').addEventListener('change', function () {
+    $('rNewCatFld').hidden = $('rCat').value !== '__new';
+    if ($('rCat').value === '__new') setTimeout(function () { $('rNewCat').focus(); }, 40);
+  });
+  $('brandHome').addEventListener('click', goHome);
   $('btnDeleteBook').addEventListener('click', function () {
     var id = editingId;
     closeSheet();
@@ -832,9 +1301,11 @@
     if (e.key === 'Escape') {
       $('sheetWrap').hidden = true;
       $('confirmWrap').hidden = true;
+      $('resSheetWrap').hidden = true;
+      $('postSheetWrap').hidden = true;
     }
   });
-  ['fKid', 'fSubject', 'fTrack', 'fStatus'].forEach(function (id) {
+  ['fKid', 'fSubject', 'fTrack', 'fStatus', 'rState', 'pCat'].forEach(function (id) {
     $(id).addEventListener('click', function (e) {
       var b = e.target.closest('button[data-v]');
       if (b) segPick($(id), b.dataset.v);

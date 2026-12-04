@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="교육 보드">
 <title>📚 우리집 교육 보드</title>
-<link rel="stylesheet" href="css/app.css?v=3">
+<link rel="stylesheet" href="css/app.css?v=4">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="icon" href="assets/icon-192.png">
@@ -16,13 +16,13 @@
 <div class="app">
 
   <header class="topbar">
-    <div class="brand">
+    <button type="button" class="brand" id="brandHome" title="처음 화면으로" aria-label="우리집 교육 보드 — 처음 화면으로">
       <span class="logo">📚</span>
-      <div class="brandtext">
-        <h1>우리집 교육 보드</h1>
-        <p class="sub">사월이네 기본 + 곁다리</p>
-      </div>
-    </div>
+      <span class="brandtext">
+        <span class="h1">우리집 교육 보드</span>
+        <span class="sub">사월이네 기본 + 곁다리</span>
+      </span>
+    </button>
     <div class="top-actions">
       <button id="btnPrint" class="mini" title="PDF로 저장 · 인쇄">📄 PDF</button>
     </div>
@@ -124,6 +124,92 @@
     </form>
   </div>
 
+  <!-- 전집 추가·수정 시트 -->
+  <div class="sheet-wrap" id="resSheetWrap" hidden>
+    <div class="sheet-bg" data-close="1"></div>
+    <form class="sheet" id="resForm" autocomplete="off">
+      <div class="sheet-head">
+        <h2 id="resSheetTitle">전집 추가</h2>
+        <button type="button" class="x" data-close="1" aria-label="닫기">✕</button>
+      </div>
+
+      <label class="fld" id="rCatFld">
+        <span>영역</span>
+        <select id="rCat"></select>
+      </label>
+
+      <label class="fld" id="rNewCatFld" hidden>
+        <span>새 영역 이름</span>
+        <input id="rNewCat" type="text" placeholder="예) 과학 실험 키트" maxlength="24">
+      </label>
+
+      <label class="fld">
+        <span>책 · 전집 이름 <em class="req">필수</em></span>
+        <input id="rName" type="text" placeholder="예) 웅진 백과사전, 기탄수학" required maxlength="60">
+      </label>
+
+      <label class="fld" id="rNoteFld">
+        <span>권수 · 연령 / 메모</span>
+        <input id="rNote" type="text" placeholder="예) 6세- · 전 40권" maxlength="60">
+      </label>
+
+      <div class="fld" id="rStateFld">
+        <span id="rStateLabel">초기 상태</span>
+        <div class="seg st st3" id="rState">
+          <button type="button" data-v="" class="on">미체크</button>
+          <button type="button" data-v="own">📚 보유·보는중</button>
+          <button type="button" data-v="done">✅ 완료</button>
+        </div>
+      </div>
+
+      <div class="sheet-foot">
+        <button type="button" class="btn ghost" id="btnDeleteRes" hidden>🗑️ 삭제</button>
+        <button type="submit" class="btn primary">저장</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 교육자료 글 쓰기·편집 시트 -->
+  <div class="sheet-wrap" id="postSheetWrap" hidden>
+    <div class="sheet-bg" data-close="1"></div>
+    <form class="sheet" id="postForm" autocomplete="off">
+      <div class="sheet-head">
+        <h2 id="postSheetTitle">글 추가</h2>
+        <button type="button" class="x" data-close="1" aria-label="닫기">✕</button>
+      </div>
+
+      <div class="fld" id="pCatFld">
+        <span>분류</span>
+        <div class="seg st" id="pCat">
+          <button type="button" data-v="subject" class="on">🏫 사공방 과목별</button>
+          <button type="button" data-v="roadmap">🖼️ 학습 로드맵</button>
+          <button type="button" data-v="memo">📝 우리집 메모</button>
+        </div>
+      </div>
+
+      <label class="fld">
+        <span>제목 <em class="req">필수</em></span>
+        <input id="pTitle" type="text" placeholder="예) 민국이 겨울방학 계획" required maxlength="60">
+      </label>
+
+      <label class="fld">
+        <span>한 줄 요약</span>
+        <input id="pSub" type="text" placeholder="예) 12/20~1/5 · 매일 30분" maxlength="70">
+      </label>
+
+      <label class="fld">
+        <span>본문</span>
+        <textarea id="pBody" rows="7" placeholder="자유롭게 적어 주세요. 줄바꿈 그대로 보여요." maxlength="4000"></textarea>
+      </label>
+
+      <div class="sheet-foot">
+        <button type="button" class="btn ghost" id="btnDeletePost" hidden>🗑️ 삭제</button>
+        <button type="button" class="btn ghost" id="btnResetPost" hidden>↩ 원본으로 복구</button>
+        <button type="submit" class="btn primary">저장</button>
+      </div>
+    </form>
+  </div>
+
   <!-- 삭제 확인 -->
   <div class="sheet-wrap center" id="confirmWrap" hidden>
     <div class="sheet-bg" data-close="1"></div>
@@ -150,9 +236,9 @@
 <!-- 인쇄·PDF 전용 (body 바로 아래 — 인쇄 시 .app 전체를 숨기기 때문) -->
 <section id="printDoc" class="printdoc" aria-hidden="true"></section>
 
-<script src="js/data.js?v=3"></script>
-<script src="js/resources.js?v=3"></script>
-<script src="js/store.js?v=3"></script>
-<script src="js/app.js?v=3"></script>
+<script src="js/data.js?v=4"></script>
+<script src="js/resources.js?v=4"></script>
+<script src="js/store.js?v=4"></script>
+<script src="js/app.js?v=4"></script>
 </body>
 </html>
