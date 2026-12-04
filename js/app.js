@@ -176,10 +176,11 @@
     var base = sc.filter(function (b) { return b.track === 'base'; }).length;
     var side = sc.filter(function (b) { return b.track === 'side'; }).length;
     var tot = base + side || 1;
+    var basePct = Math.round(base / tot * 100), sidePct = 100 - basePct;
     html += '<div class="section"><h2>구분별 비중</h2><div class="panel"><div class="track">';
-    html += '<div class="trow"><div class="tl"><span>🟩 사공방 기본</span><em>' + base + '권 · ' + Math.round(base / tot * 100) + '%</em></div>' +
+    html += '<div class="trow"><div class="tl"><span>🟩 사공방 기본</span><em>' + base + '권 · ' + basePct + '%</em></div>' +
       '<div class="tbar"><span class="base" style="width:' + (base / tot * 100).toFixed(2) + '%"></span></div></div>';
-    html += '<div class="trow"><div class="tl"><span>🟧 곁다리</span><em>' + side + '권 · ' + Math.round(side / tot * 100) + '%</em></div>' +
+    html += '<div class="trow"><div class="tl"><span>🟧 곁다리</span><em>' + side + '권 · ' + sidePct + '%</em></div>' +
       '<div class="tbar"><span class="side" style="width:' + (side / tot * 100).toFixed(2) + '%"></span></div></div>';
     html += '</div></div></div>';
 
