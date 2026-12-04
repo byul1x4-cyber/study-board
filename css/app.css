@@ -466,6 +466,11 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
 }
 .rblock.memo{background:#FFFDF4;border-color:#EFE0BE}
 .rblock.memo .rk{background:#FCF1D8;border-color:#EFDCB4}
+/* ☀️ 매일 루틴 — 상세 맨 위에 놓이는 카드 */
+.rblock.memo.daily{background:#FFFAE8;border:1.5px solid #E9C75E;box-shadow:0 2px 8px rgba(180,140,30,.10)}
+.rblock.memo.daily h3{color:#6B4A08}
+.rblock.memo.daily .rk{background:#FBE9AE;border-color:#E7CE7E;color:#6B4A08}
+.rblock.memo.daily .rrow p{font-size:13px;color:#43310F}
 
 /* 공부법 정리 — PDF 카드·목차·원문 섹션 */
 .rpdf{

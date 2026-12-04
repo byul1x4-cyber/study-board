@@ -15,6 +15,7 @@ WORK = Path('/workspace/work/study-board')
 BASE_STATUS = {
     'mg-01': 'doing', 'mg-02': 'doing', 'mg-03': 'waiting', 'mg-04': 'waiting', 'mg-05': 'waiting',
     'mg-06': 'waiting', 'mg-07': 'waiting', 'mg-08': 'waiting', 'mg-09': 'waiting', 'mg-10': 'waiting',
+    'mg-11': 'doing',
     'ij-01': 'waiting', 'ij-02': 'waiting', 'ij-03': 'waiting', 'ij-04': 'waiting',
     'ij-05': 'waiting', 'ij-06': 'waiting',
 }

@@ -243,7 +243,7 @@
       { id: 'lib-math', cats: ['subject', 'roadmap'], icon: '🔢', title: '사공방 + @ynkkang 수학 로드맵',
         sub: '사공방 기본 + 민국 3권 병렬 계획', kind: 'lib', ref: 'l-math' },
       { id: 'kid-minguk', cats: ['roadmap'], icon: '👦', title: '민국 사공방 로드맵 표 · 루틴',
-        sub: '이미지 표 + 주간 루틴 메모', kind: 'kid', imgs: ['rm-minguk'], memos: ['mm-minguk', 'mm-minguk-week'] },
+        sub: '매일 루틴 + 이미지 표 + 주간 루틴 메모', kind: 'kid', imgs: ['rm-minguk'], memos: ['mm-minguk-daily', 'mm-minguk', 'mm-minguk-week'] },
       { id: 'kid-ijoon', cats: ['roadmap'], icon: '👶', title: '이준 사공방 로드맵 표 · 루틴',
         sub: '이미지 표 + 5세 방향', kind: 'kid', imgs: ['rm-ijoon'], memos: ['mm-ijoon'] },
       { id: 'ynkkang', cats: ['roadmap'], icon: '📊', title: '@ynkkang 수학 로드맵 최신판 (12/4)',
@@ -380,10 +380,15 @@
       if (mth) h += resMethodHtml(mth);
     }
     if (e.kind === 'kid') {
+      /* 매일 루틴(top: true)은 표 이미지보다 위 — 폰에서 열면 제일 먼저 보이게 */
+      (e.memos || []).forEach(function (id) {
+        var m = resMemo(id);
+        if (m && m.top) h += resBlockHtml(m, true);
+      });
       if (e.imgs && e.imgs.length) h += '<div class="rgrid big">' + e.imgs.map(resImgHtml).join('') + '</div>';
       (e.memos || []).forEach(function (id) {
         var m = resMemo(id);
-        if (m) h += resBlockHtml(m, true);
+        if (m && !m.top) h += resBlockHtml(m, true);
       });
     }
     h += '<footer class="rend"><button type="button" class="rback wide" data-resback="1">← 목록으로</button></footer>';
@@ -484,7 +489,7 @@
   }
 
   function resBlockHtml(b, isMemo) {
-    var h = '<article class="rblock' + (isMemo ? ' memo' : '') + '">';
+    var h = '<article class="rblock' + (isMemo ? ' memo' : '') + (b.top ? ' daily' : '') + '">';
     h += '<header><h3>' + (b.icon || '') + ' ' + esc(b.title) + '</h3>' + (b.sub ? '<span>' + esc(b.sub) + '</span>' : '') + '</header>';
     h += '<div class="rrows">';
     (b.rows || []).forEach(function (r) {

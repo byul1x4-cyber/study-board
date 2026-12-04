@@ -21,6 +21,8 @@ window.SEED_BOOKS = [
     title: '키출판사 한자·사자성어·받아쓰기', stage: '초1·2학기', memo: '' },
   { id: 'mg-10', kid: 'minguk', subject: 'math',    track: 'base', status: 'waiting',
     title: '수학탐구반(수탐) · 왕수학', stage: '초1·2학기', memo: '사공방 수업' },
+  { id: 'mg-11', kid: 'minguk', subject: 'korean',  track: 'base', status: 'doing',
+    title: '자이스토리 국어', stage: '초1·2학기', memo: '매일 루틴 — 자이스토리 + 국어책 소리내어 읽기' },
 
   /* 👶 이준 (5세) */
   { id: 'ij-01', kid: 'ijoon', subject: 'math',    track: 'base', status: 'waiting',
