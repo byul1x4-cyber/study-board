@@ -921,6 +921,12 @@
     for (var i = 0; i < books.length; i++) if (books[i].id === id) return books[i];
     return null;
   }
+  /* 받침에 맞춰 '로 / 으로' */
+  function withRo(word) {
+    var c = word.charCodeAt(word.length - 1);
+    var batchim = (c - 0xAC00) % 28 !== 0;
+    return word + (batchim ? '으로' : '로');
+  }
   /* 상태를 원하는 값으로 바로 — 한 번 누르면 즉시 저장 */
   function setStatus(id, next) {
     var b = findBook(id);
@@ -929,7 +935,7 @@
       s.books.forEach(function (x) { if (x.id === id) { x.status = next; x.updatedAt = Date.now(); } });
     }, true);
     setBooks(BoardStore.get().books);
-    toast(STAT[next].icon + ' ' + STAT[next].label + '로 바꿨어요');
+    toast(STAT[next].icon + ' ' + withRo(STAT[next].label) + ' 바꿨어요');
     render();
   }
 
