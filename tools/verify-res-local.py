@@ -38,7 +38,7 @@ with sync_playwright() as p:
     pg.click('#viewTabs button[data-view="resources"]')
     pg.wait_for_timeout(700)
     cards = pg.eval_on_selector_all('.rentry', 'els => els.map(e => e.querySelector(".retext b").textContent.trim())')
-    check('목록 카드 10장', len(cards) == 10, str(len(cards)))
+    check('목록 카드 11장', len(cards) == 11, str(len(cards)))
     check('첫 카드 = 엄마표 전집', cards and '엄마표' in cards[0], cards[0] if cards else '')
     pg.screenshot(path=SHOT)
     pg.screenshot(path=SHOT.replace('.png', '-full.png'), full_page=True)

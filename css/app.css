@@ -467,6 +467,38 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
 .rblock.memo{background:#FFFDF4;border-color:#EFE0BE}
 .rblock.memo .rk{background:#FCF1D8;border-color:#EFDCB4}
 
+/* 공부법 정리 — PDF 카드·목차·원문 섹션 */
+.rpdf{
+  background:linear-gradient(180deg,#FFF8E8,#FFFDF7);border:1px solid #EBD9AE;
+  border-radius:16px;box-shadow:var(--shadow);padding:13px;margin-bottom:12px;
+}
+.rpdfk{font-size:10.5px;font-weight:850;color:#A65C06;letter-spacing:.02em}
+.rpdf h3{font-size:14px;font-weight:850;color:#33261A;line-height:1.35;margin:5px 0 10px;word-break:keep-all}
+.rpdfbtn{
+  display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;
+  background:#2F6A3E;color:#fff;border-radius:12px;font-size:13.5px;font-weight:850;
+  text-decoration:none;letter-spacing:-.02em;padding:10px 12px;text-align:center;word-break:keep-all;
+}
+.rpdfbtn:active{background:#275934}
+.rpdfnote{font-size:11.5px;font-weight:700;color:#6B5836;line-height:1.6;margin-top:9px;word-break:keep-all}
+.rtoc{background:#FFFCF4;border:1px solid var(--line);border-radius:14px;padding:10px 11px;margin-bottom:12px}
+.rtoc>p{font-size:10.5px;font-weight:850;color:#B08A5E;margin-bottom:7px}
+.rtocgrid{display:flex;flex-wrap:wrap;gap:6px}
+.rtocgrid button{
+  border:1px solid #E7D6BA;background:#fff;border-radius:999px;padding:7px 10px;
+  font-size:11.5px;font-weight:800;color:#6A4826;letter-spacing:-.02em;
+}
+.rtocgrid button:active{background:#FFF3DC}
+.rmsection{
+  background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);
+  padding:13px;margin-bottom:10px;scroll-margin-top:56px;
+}
+.rmsection header{margin-bottom:9px;padding-bottom:8px;border-bottom:1px solid #F2E7D7}
+.rmsection h3{font-size:14px;font-weight:850;letter-spacing:-.02em;color:#33261A;line-height:1.35;word-break:keep-all}
+.rmsection header span{display:block;font-size:10.5px;font-weight:700;color:var(--muted);margin-top:3px}
+.rmtext{font-size:12.5px;font-weight:650;color:#4A3418;line-height:1.68;word-break:keep-all;overflow-wrap:anywhere}
+.rmtext b{font-weight:850;color:#2F2415}
+
 /* 로드맵 이미지 */
 .rgrid{display:flex;flex-direction:column;gap:10px}
 .rimg{

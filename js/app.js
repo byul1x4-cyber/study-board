@@ -18,7 +18,7 @@
     done:    { label: '완료', icon: '✅' }
   };
   var TRACK = { base: '사공방 기본', side: '사공방 기타' };
-  var RES = window.RESOURCES || { categories: [], library: [], roadmaps: [], memos: [] };
+  var RES = window.RESOURCES || { categories: [], library: [], roadmaps: [], memos: [], methods: [] };
   var RES_STATE = { '': { label: '미체크', icon: '' }, own: { label: '📚 보유', icon: '📚' }, done: { label: '✅ 완료', icon: '✅' } };
 
   var ui = { view: 'books', kid: 'minguk', subject: 'all', status: 'all', res: 'all', q: '', resMode: false };
@@ -192,6 +192,7 @@
   function resBlock(id) { return resFind(RES.library, id); }
   function resMemo(id) { return resFind(RES.memos, id); }
   function resMap(id) { return resFind(RES.roadmaps, id); }
+  function resMethod(id) { return resFind(RES.methods, id); }
   function resCounts() {
     var rc = resChecks();
     var all = { total: 0, own: 0, done: 0 };
@@ -229,6 +230,8 @@
       { id: 'books', cats: ['books'], icon: '📚', title: '엄마표 전집 · 독서 풀 리스트',
         sub: catN + '개 영역 연령순 · 보유/완료 체크 가능', kind: 'books',
         badge: (done ? '✔ ' + done + '/' : '') + c.total + '개' },
+      { id: 'method-gibang', cats: ['method'], icon: '📚', title: '지방아줌마 · 에이스준태 공부법 총정리',
+        sub: 'A4 20쪽 PDF + ①~⑤편·초중등 수학 원문 전체', kind: 'method', ref: 'method-gibang' },
       { id: 'lib-sci-roadmap', cats: ['subject', 'roadmap'], icon: '🔬', title: '사공방 과학 로드맵 (22년 개정)',
         sub: '스텝 원장님 공지 · 초1~고등 방향', kind: 'lib', ref: 'l-sci-roadmap', imgs: ['rm-science'] },
       { id: 'lib-society', cats: ['subject'], icon: '🌍', title: '사공방 사회 · 한국사 라인업',
@@ -283,6 +286,13 @@
       var b = resBlock(e.ref);
       if (b) txt += ' ' + [b.title, b.sub || '', (b.rows || []).map(function (r) { return r.k + ' ' + r.v; }).join(' ')].join(' ');
     }
+    if (e.kind === 'method') {
+      var mm = resMethod(e.ref);
+      if (mm) {
+        txt += ' ' + [mm.title, mm.sub || '', mm.pdfTitle || '', mm.pdfNote || ''].join(' ');
+        (mm.sections || []).forEach(function (s) { txt += ' ' + s.label + ' ' + s.title + ' ' + (s.body || ''); });
+      }
+    }
     if (e.kind === 'kid') {
       (e.imgs || []).forEach(function (id) { var m = resMap(id); if (m) txt += ' ' + m.title + ' ' + m.sub; });
       (e.memos || []).forEach(function (id) {
@@ -295,7 +305,7 @@
 
   function renderResources() {
     if (ui.detail) { renderResDetail(); return; }
-    var chips = [['all', '전체'], ['books', '📚 전집·독서'], ['subject', '🏫 사공방 과목별'], ['roadmap', '🖼️ 로드맵 표'], ['memo', '📝 우리집 메모']];
+    var chips = [['all', '전체'], ['books', '📚 전집·독서'], ['subject', '🏫 사공방 과목별'], ['method', '📝 공부법 정리'], ['roadmap', '🖼️ 로드맵 표'], ['memo', '📝 우리집 메모']];
     var h = '<div class="res-top">';
     h += '<div class="chips" id="resChips">';
     chips.forEach(function (c) {
@@ -364,6 +374,10 @@
       var b = resBlock(e.ref);
       if (b) h += resBlockHtml(b);
       if (e.imgs && e.imgs.length) h += '<div class="rgrid">' + e.imgs.map(resImgHtml).join('') + '</div>';
+    }
+    if (e.kind === 'method') {
+      var mth = resMethod(e.ref);
+      if (mth) h += resMethodHtml(mth);
     }
     if (e.kind === 'kid') {
       if (e.imgs && e.imgs.length) h += '<div class="rgrid big">' + e.imgs.map(resImgHtml).join('') + '</div>';
@@ -483,6 +497,38 @@
       h += '</div>';
     }
     h += '</article>';
+    return h;
+  }
+
+  /* 공부법 정리 — PDF + 원문 섹션 전체 (요약 없음) */
+  function rmText(t) {
+    return esc(t)
+      .replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>')
+      .replace(/\n/g, '<br>');
+  }
+  function resMethodHtml(m) {
+    var h = '';
+    h += '<section class="rpdf">' +
+      '<p class="rpdfk">📄 정리본 PDF 먼저 보기</p>' +
+      '<h3>' + esc(m.pdfTitle) + '</h3>' +
+      '<a class="rpdfbtn" href="' + esc(m.pdfUrl) + '" target="_blank" rel="noopener">' + esc(m.pdfLabel) + ' ↗</a>' +
+      '<p class="rpdfnote">' + rmText(m.pdfNote || '') + '</p>' +
+      '</section>';
+
+    if (m.sections && m.sections.length) {
+      h += '<nav class="rtoc" aria-label="목차"><p>바로 보기</p><div class="rtocgrid">';
+      m.sections.forEach(function (s) {
+        h += '<button type="button" data-jump="' + esc(s.id) + '">' + esc(s.label) + '</button>';
+      });
+      h += '</div></nav>';
+      m.sections.forEach(function (s) {
+        h += '<article class="rmsection" id="' + esc(s.id) + '">' +
+          '<header><h3>' + esc(s.title) + '</h3>' +
+          (s.sub ? '<span>' + esc(s.sub) + '</span>' : '') + '</header>' +
+          '<div class="rmtext">' + rmText(s.body || '') + '</div>' +
+          '</article>';
+      });
+    }
     return h;
   }
 
@@ -1204,6 +1250,13 @@
     }
     if (e.target.closest('[data-resback]')) {
       closeResEntry(false);
+      return;
+    }
+    if (e.target.closest('[data-jump]')) {
+      var jsec = document.getElementById(e.target.closest('[data-jump]').dataset.jump);
+      if (jsec) jsec.scrollIntoView({ block: 'start' });
+      var jbar = document.querySelector('.rbar');
+      if (jsec && jbar) window.scrollBy(0, -jbar.offsetHeight - 4);
       return;
     }
     if (e.target.closest('[data-rescat]')) {
