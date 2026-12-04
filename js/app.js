@@ -1559,7 +1559,16 @@
 
     if (!pages.length) { cleanup(); return Promise.reject(new Error('PDF로 만들 내용이 없어요')); }
 
-    var rendered = 0, i = 0;
+    var rendered = 0, i = 0, movedOn = false;
+    function capture(el) {
+      return window.html2canvas(el, {
+        backgroundColor: '#ffffff',
+        scale: PDF_SCALE,
+        logging: false,
+        useCORS: true,
+        imageTimeout: 12000
+      });
+    }
     function next() {
       if (i >= pages.length) { cleanup(); return Promise.resolve(rendered); }
       var pageEl = document.createElement('div');
@@ -1567,12 +1576,22 @@
       pages[i].forEach(function (n) { pageEl.appendChild(n); });
       holder.appendChild(pageEl);
       if (onStep) onStep(i + 1, pages.length);
-      return window.html2canvas(pageEl, {
-        backgroundColor: '#ffffff',
-        scale: PDF_SCALE,
-        logging: false,
-        useCORS: true,
-        imageTimeout: 12000
+      return capture(pageEl).then(function (cv) {
+        /* 화면 밖 캡처가 빈 장으로 나오는 브라우저가 있어요 — 그럴 때만 화면 안에서 한 번 더 */
+        if (i === 0 && !movedOn && pdfInk(cv) < 0.002) {
+          movedOn = true;
+          stage.style.left = '0px';
+          stage.style.top = '0px';
+          stage.style.zIndex = '1';
+          return capture(pageEl).then(function (cv2) {
+            stage.style.left = '-10000px';
+            stage.style.top = '0px';
+            stage.style.zIndex = '-1';
+            if (pdfInk(cv2) < 0.002) throw new Error('PDF 내용을 그려내지 못했어요');
+            return cv2;
+          });
+        }
+        return cv;
       }).then(function (cv) {
         if (pageEl.parentNode) holder.removeChild(pageEl);
         /* 한 장씩 바로 PDF에 넣고 캔버스는 버립니다 — 아이폰 메모리 때문에 */
@@ -1585,6 +1604,24 @@
       });
     }
     return next().catch(function (e) { cleanup(); throw e; });
+  }
+
+  /* 캔버스에 글씨가 있는지 (빈 장 감지) */
+  function pdfInk(cv) {
+    try {
+      var w = 60, h = Math.max(1, Math.round(cv.height * w / cv.width));
+      var c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      var g = c.getContext('2d');
+      g.drawImage(cv, 0, 0, w, h);
+      var d = g.getImageData(0, 0, w, h).data;
+      var dark = 0;
+      for (var k = 0; k < d.length; k += 4) {
+        if (d[k] < 240 || d[k + 1] < 240 || d[k + 2] < 240) dark += 1;
+      }
+      return dark / (w * h);
+    } catch (e) { return 1; }
   }
 
   function pdfNewDoc() {
