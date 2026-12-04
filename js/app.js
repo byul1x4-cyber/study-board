@@ -368,10 +368,11 @@
         var so = { doing: 0, waiting: 1, done: 2 };
         return (so[a.status] - so[b.status]) || ((a.order || 0) - (b.order || 0));
       });
-      if (idx > 0) h += '<div class="pgbreak"></div>';
+      /* 아이별 표는 한 장에 이어서 — 굿노트에서 넘기기 편하게 */
       h += '<h2>' + KID[k].icon + ' ' + KID[k].label + ' (' + KID[k].age + ') · ' + arr.length + '권</h2>';
       if (!arr.length) { h += '<p>아직 등록된 책이 없습니다.</p>'; return; }
-      h += '<table><thead><tr><th style="width:22%">과목</th><th style="width:34%">교재</th><th style="width:14%">구분</th><th style="width:14%">단계</th><th style="width:8%">상태</th><th>메모</th></tr></thead><tbody>';
+      h += '<table><colgroup><col style="width:11%"><col style="width:30%"><col style="width:14%"><col style="width:13%"><col style="width:12%"><col></colgroup>' +
+           '<thead><tr><th>과목</th><th>교재</th><th>구분</th><th>단계</th><th>상태</th><th>메모</th></tr></thead><tbody>';
       arr.forEach(function (b) {
         var sj = SUBJ[b.subject] || SUBJ.etc;
         h += '<tr><td>' + sj.label + '</td><td><b>' + esc(b.title) + '</b></td><td>' +

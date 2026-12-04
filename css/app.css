@@ -273,9 +273,9 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
   .printdoc h1{font-size:19pt;font-weight:800;letter-spacing:-.02em}
   .printdoc .psub{font-size:9.5pt;color:#555;margin:2mm 0 6mm}
   .printdoc h2{font-size:13pt;font-weight:800;margin:6mm 0 2mm;padding-bottom:1.4mm;border-bottom:1.4pt solid #333}
-  .printdoc table{width:100%;border-collapse:collapse;font-size:9.5pt}
+  .printdoc table{width:100%;border-collapse:collapse;font-size:9pt;table-layout:fixed}
   .printdoc th{background:#F0E7D8;font-weight:800;text-align:left;padding:1.6mm 2mm;border:.6pt solid #999}
-  .printdoc td{padding:1.6mm 2mm;border:.6pt solid #bbb;vertical-align:top}
+  .printdoc td{padding:1.6mm 2mm;border:.6pt solid #bbb;vertical-align:top;word-break:keep-all;overflow-wrap:anywhere}
   .printdoc td.st{white-space:nowrap;font-weight:700}
   .printdoc .pgbreak{break-before:page;page-break-before:always}
   .printdoc .pfoot{margin-top:6mm;font-size:8.5pt;color:#666}
