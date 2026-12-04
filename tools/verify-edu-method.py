@@ -79,14 +79,16 @@ with sync_playwright() as p:
     check('요약 아닌 원문(** 굵게 처리)', pg.eval_on_selector_all('.rmtext b', 'e => e.length') > 10)
     check('굵게 마크(** 노출 없음)', '**' not in pg.inner_text('.rmtext'))
 
+    pg.evaluate('window.scrollTo(0,0)')
+    pg.wait_for_timeout(300)
+    pg.screenshot(path=SHOT_METHOD)
+    pg.screenshot(path=SHOT_METHOD.replace('.png', '-full.png'), full_page=True)
+
     # 목차 점프
     pg.click('.rtocgrid button[data-jump="gm6"]')
     pg.wait_for_timeout(900)
     top = pg.eval_on_selector('#gm6', 'e => Math.round(e.getBoundingClientRect().top)')
     check('⑥ 점프 스크롤', 0 <= top <= 200, f'top={top}')
-
-    pg.screenshot(path=SHOT_METHOD)
-    pg.screenshot(path=SHOT_METHOD.replace('.png', '-full.png'), full_page=True)
 
     # 검색으로도 잡히는지
     pg.go_back()
