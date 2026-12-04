@@ -1,2 +1,7 @@
 shots/
+shots-live/
+shots-final/
+*.json.bak
+after-*.json
+before-*.json
 tools/__pycache__/
