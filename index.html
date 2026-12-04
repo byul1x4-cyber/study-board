@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="교육 보드">
 <title>📚 우리집 교육 보드</title>
-<link rel="stylesheet" href="css/app.css?v=2">
+<link rel="stylesheet" href="css/app.css?v=3">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="icon" href="assets/icon-192.png">
@@ -40,6 +40,7 @@
       <button data-view="books" class="on">📚 문제집</button>
       <button data-view="charts">📊 그래프</button>
       <button data-view="timeline">🗓️ 타임라인</button>
+      <button data-view="resources">📖 교육자료</button>
     </nav>
   </div>
 
@@ -137,13 +138,21 @@
 
   <div class="toast" id="toast" hidden></div>
 
+  <!-- 이미지 크게 보기 -->
+  <div class="lbox" id="lightbox" hidden>
+    <div class="lbox-bg" data-lbclose="1"></div>
+    <div class="lbox-head"><b id="lbCapTitle"></b><span id="lbCapSub"></span><button type="button" class="lbox-x" data-lbclose="1" aria-label="닫기">✕</button></div>
+    <div class="lbox-stage"><img id="lbImg" alt="로드맵 표 크게 보기"><p class="lbox-hint" id="lbHint" hidden>한 번 더 누르면 원래 크기</p></div>
+  </div>
+
 </div>
 
 <!-- 인쇄·PDF 전용 (body 바로 아래 — 인쇄 시 .app 전체를 숨기기 때문) -->
 <section id="printDoc" class="printdoc" aria-hidden="true"></section>
 
-<script src="js/data.js?v=2"></script>
-<script src="js/store.js?v=2"></script>
-<script src="js/app.js?v=2"></script>
+<script src="js/data.js?v=3"></script>
+<script src="js/resources.js?v=3"></script>
+<script src="js/store.js?v=3"></script>
+<script src="js/app.js?v=3"></script>
 </body>
 </html>

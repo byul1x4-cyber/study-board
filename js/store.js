@@ -1,6 +1,8 @@
 /* =========================================================
    저장소 — Firestore(family-dashboard-44804) + 이 기기 저장
    문서: families/fam_f3beeff6afe2190f5450cad9  (다모아 가족 문서와 별개)
+   · state      : 문제집 16권 + 진행 상태 (기존 그대로)
+   · resources  : 📖 교육자료 전집·교재 보유/완료 체크 (별도 필드, books는 건드리지 않음)
    ========================================================= */
 window.BoardStore = (function () {
   'use strict';
@@ -16,12 +18,14 @@ window.BoardStore = (function () {
   var COLLECTION = 'families';
   var DOC_ID = 'fam_f3beeff6afe2190f5450cad9';
   var LS_KEY = 'study-board-state-v1';
+  var LS_RES = 'study-board-res-checks-v1';
 
   var state = null;
+  var resources = {};
   var db = null, docRef = null, fsSet = null;
   var mode = 'local';
-  var onRemote = null;
-  var pushTimer = null;
+  var onRemote = null, onResRemote = null;
+  var pushTimer = null, resPushTimer = null;
   var lastError = null;
 
   function readLS() {
@@ -30,11 +34,18 @@ window.BoardStore = (function () {
   function writeLS(v) {
     try { localStorage.setItem(LS_KEY, JSON.stringify(v)); } catch (e) {}
   }
+  function readLSRes() {
+    try { return JSON.parse(localStorage.getItem(LS_RES) || 'null'); } catch (e) { return null; }
+  }
+  function writeLSRes(v) {
+    try { localStorage.setItem(LS_RES, JSON.stringify(v)); } catch (e) {}
+  }
   function clone(v) { return JSON.parse(JSON.stringify(v)); }
   function errText(e) {
     if (!e) return '알 수 없는 오류';
     return [e.code, e.message].filter(Boolean).join(': ') || String(e);
   }
+  function isMap(v) { return v && typeof v === 'object' && !Array.isArray(v); }
   function seedState() {
     var now = Date.now();
     var books = (window.SEED_BOOKS || []).map(function (b, i) {
@@ -56,23 +67,32 @@ window.BoardStore = (function () {
         catch (e) { nextDb = fs.getFirestore(app); }
         var ref = fs.doc(nextDb, COLLECTION, DOC_ID);
         db = nextDb; docRef = ref; fsSet = fs.setDoc;
+        var MERGE = { merge: true };
 
         return fs.getDoc(ref).then(function (snap) {
           if (snap.exists() && snap.data() && snap.data().state && Array.isArray(snap.data().state.books)) {
             var remote = snap.data().state;
             state = clone(remote);
             writeLS(state);
+            var rr = snap.data().resources;
+            if (isMap(rr)) { resources = clone(rr); writeLSRes(resources); }
           } else {
-            /* 문서가 비어 있으면 지금 데이터(초기 16권)를 올린다 */
+            /* 문서가 비어 있으면 지금 데이터(초기 16권)를 올린다 — merge로 다른 필드 보존 */
             state = state || seedState();
-            return fs.setDoc(ref, { state: clone(state), updatedAt: state.updatedAt || Date.now() });
+            return fs.setDoc(ref, { state: clone(state), updatedAt: state.updatedAt || Date.now() }, MERGE);
           }
         }).then(function () {
           fs.onSnapshot(ref, function (s) {
             if (!s.exists()) return;
             if (s.metadata && s.metadata.hasPendingWrites) return;
-            var d = s.data();
-            if (!d || !d.state || !Array.isArray(d.state.books)) return;
+            var d = s.data() || {};
+            /* 📖 교육자료 체크 — 별도 필드라 문제집 상태와 따로 논다 */
+            if (isMap(d.resources) && JSON.stringify(d.resources) !== JSON.stringify(resources)) {
+              resources = clone(d.resources);
+              writeLSRes(resources);
+              if (onResRemote) onResRemote(resources);
+            }
+            if (!d.state || !Array.isArray(d.state.books)) return;
             if (state && d.state.updatedAt === state.updatedAt) return;
             state = clone(d.state);
             writeLS(state);
@@ -94,17 +114,25 @@ window.BoardStore = (function () {
 
   function push() {
     if (mode !== 'firebase' || !docRef || !fsSet) return;
-    fsSet(docRef, { state: clone(state), updatedAt: state.updatedAt })
+    fsSet(docRef, { state: clone(state), updatedAt: state.updatedAt }, { merge: true })
+      .catch(function (e) { lastError = errText(e); });
+  }
+  function pushResources() {
+    if (mode !== 'firebase' || !docRef || !fsSet) return;
+    fsSet(docRef, { resources: clone(resources), resourcesUpdatedAt: Date.now() }, { merge: true })
       .catch(function (e) { lastError = errText(e); });
   }
 
   /* 모듈이 열릴 때 이 기기 저장값(없으면 초기 16권)을 먼저 잡아 둔다 */
   state = readLS();
   if (!state || !Array.isArray(state.books)) state = seedState();
+  var savedRes = readLSRes();
+  if (isMap(savedRes)) resources = savedRes;
 
   return {
-    init: function (onRemoteChange) {
+    init: function (onRemoteChange, onResourcesChange) {
       onRemote = onRemoteChange || null;
+      onResRemote = onResourcesChange || null;
       if (!state || !Array.isArray(state.books)) state = seedState();
       return connect().then(function () {
         return { mode: mode, state: state, error: null };
@@ -130,6 +158,19 @@ window.BoardStore = (function () {
         pushTimer = setTimeout(push, 500);
       }
       return state;
+    },
+    /* ---------- 📖 교육자료 체크 (미체크 · 보유 · 완료) ---------- */
+    getResources: function () { return resources; },
+    setResource: function (id, val) {
+      if (!id) return resources;
+      var next = clone(resources);
+      if (val === 'own' || val === 'done') next[id] = val;
+      else delete next[id];
+      resources = next;
+      writeLSRes(resources);
+      clearTimeout(resPushTimer);
+      resPushTimer = setTimeout(pushResources, 400);
+      return resources;
     },
     resetLocal: function () { state = seedState(); writeLS(state); return state; }
   };
