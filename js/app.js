@@ -1433,8 +1433,8 @@
   function ensurePdfLibs() {
     if (window.html2canvas && window.jspdf && window.jspdf.jsPDF) return Promise.resolve();
     if (pdfLibs) return pdfLibs;
-    var h2c = ['vendor/html2canvas.min.js?v=11', 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'];
-    var jsp = ['vendor/jspdf.umd.min.js?v=11', 'https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js'];
+    var h2c = ['vendor/html2canvas.min.js?v=12', 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'];
+    var jsp = ['vendor/jspdf.umd.min.js?v=12', 'https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js'];
     function pick(list) { return loadScript(list[0]).catch(function () { return loadScript(list[1], 15000); }); }
     pdfLibs = pick(h2c).then(function () { return pick(jsp); }).then(function () {
       if (!window.html2canvas) throw new Error('PDF 도구(html2canvas)를 불러오지 못했어요');
