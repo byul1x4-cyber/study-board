@@ -138,8 +138,7 @@
     html += '<div class="ringwrap">' +
       '<svg class="ring" width="104" height="104" viewBox="0 0 120 120">' +
         '<circle class="bg" cx="60" cy="60" r="52"></circle>' +
-        '<circle class="fg" cx="60" cy="60" r="52" stroke-linecap="' + (pct > 0 ? 'round' : 'butt') +
-          '" stroke-dasharray="' + dash + '"></circle>' +
+        (pct > 0 ? '<circle class="fg" cx="60" cy="60" r="52" stroke-dasharray="' + dash + '"></circle>' : '') +
       '</svg>' +
       '<div class="ringtxt"><b>' + pct + '%</b><span>완료율</span></div></div>';
     html += '<div class="sumstats">' +
