@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="교육 보드">
 <title>📚 우리집 교육 보드</title>
-<link rel="stylesheet" href="css/app.css?v=8">
+<link rel="stylesheet" href="css/app.css?v=9">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="icon" href="assets/icon-192.png">
@@ -210,6 +210,62 @@
     </form>
   </div>
 
+  <!-- 🗓️ 주간 시간표 적기 시트 (민국·이준) -->
+  <div class="sheet-wrap" id="schedSheetWrap" hidden>
+    <div class="sheet-bg" data-close="1"></div>
+    <form class="sheet" id="schedForm" autocomplete="off">
+      <div class="sheet-head">
+        <h2 id="schedSheetTitle">🗓️ 주간 시간표</h2>
+        <button type="button" class="x" data-close="1" aria-label="닫기">✕</button>
+      </div>
+
+      <p class="schedhint">요일마다 하는 일을 적어 주세요. 비워 둔 요일은 표에 나오지 않아요.</p>
+
+      <div class="schedgrid">
+        <label class="fld schedfld"><span>월</span><textarea id="sMon" rows="2" maxlength="200" placeholder="예) 학교 · 수학 30분"></textarea></label>
+        <label class="fld schedfld"><span>화</span><textarea id="sTue" rows="2" maxlength="200" placeholder="예) 태권도"></textarea></label>
+        <label class="fld schedfld"><span>수</span><textarea id="sWed" rows="2" maxlength="200" placeholder=""></textarea></label>
+        <label class="fld schedfld"><span>목</span><textarea id="sThu" rows="2" maxlength="200" placeholder=""></textarea></label>
+        <label class="fld schedfld"><span>금</span><textarea id="sFri" rows="2" maxlength="200" placeholder=""></textarea></label>
+        <label class="fld schedfld"><span>토</span><textarea id="sSat" rows="2" maxlength="200" placeholder=""></textarea></label>
+        <label class="fld schedfld"><span>일</span><textarea id="sSun" rows="2" maxlength="200" placeholder=""></textarea></label>
+      </div>
+
+      <label class="fld">
+        <span>자유 메모 (선택)</span>
+        <textarea id="sMemo" rows="3" maxlength="400" placeholder="예) 방학 중엔 오전에 도서관"></textarea>
+      </label>
+
+      <div class="sheet-foot">
+        <button type="button" class="btn ghost" id="btnClearSched" hidden>🗑️ 적은 것 지우기</button>
+        <button type="submit" class="btn primary">저장</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ☀️ 매일 루틴 · 📌 기본 방향만 따로 고치기 -->
+  <div class="sheet-wrap" id="routineSheetWrap" hidden>
+    <div class="sheet-bg" data-close="1"></div>
+    <form class="sheet" id="routineForm" autocomplete="off">
+      <div class="sheet-head">
+        <h2 id="routineSheetTitle">☀️ 매일 루틴</h2>
+        <button type="button" class="x" data-close="1" aria-label="닫기">✕</button>
+      </div>
+
+      <p class="schedhint">한 줄에 하나씩 적어 주세요. <b>이름: 내용</b> 으로 쓰면 왼쪽에 이름표가 붙어요.<br>다 지우고 저장하면 원래 루틴으로 돌아가고, 표 이미지·시간표는 그대로 남아요.</p>
+
+      <label class="fld">
+        <span>루틴</span>
+        <textarea id="routBody" rows="9" maxlength="1200" placeholder="한자: 1장"></textarea>
+      </label>
+
+      <div class="sheet-foot">
+        <button type="button" class="btn ghost" id="btnResetRoutine" hidden>↩ 원본으로 복구</button>
+        <button type="submit" class="btn primary">저장</button>
+      </div>
+    </form>
+  </div>
+
   <!-- 삭제 확인 -->
   <div class="sheet-wrap center" id="confirmWrap" hidden>
     <div class="sheet-bg" data-close="1"></div>
@@ -236,9 +292,9 @@
 <!-- 인쇄·PDF 전용 (body 바로 아래 — 인쇄 시 .app 전체를 숨기기 때문) -->
 <section id="printDoc" class="printdoc" aria-hidden="true"></section>
 
-<script src="js/data.js?v=8"></script>
-<script src="js/resources.js?v=8"></script>
-<script src="js/store.js?v=8"></script>
-<script src="js/app.js?v=8"></script>
+<script src="js/data.js?v=9"></script>
+<script src="js/resources.js?v=9"></script>
+<script src="js/store.js?v=9"></script>
+<script src="js/app.js?v=9"></script>
 </body>
 </html>

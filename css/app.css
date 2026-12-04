@@ -628,3 +628,59 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
 input, textarea, select{font-size:16px !important}
 .res-search input{font-size:16px !important}
 .fld input, .fld textarea, .fld select{font-size:16px !important}
+
+/* ---------- 🗓️ 주간 시간표 카드 (민국·이준 학습표 상세 맨 위, 2026-12-04) ---------- */
+.rsched{
+  background:#F3F8F2;border:1.5px solid #BFD8B6;border-radius:14px;
+  box-shadow:var(--shadow);padding:13px;margin-bottom:10px;
+}
+.rschedhead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:9px}
+.rschedhead h3{font-size:14px;font-weight:850;letter-spacing:-.02em;color:#26451F;line-height:1.3}
+.rschedhead span{font-size:10.5px;font-weight:700;color:#6C8163;white-space:nowrap}
+.rschedempty{
+  font-size:12.5px;font-weight:650;color:#4E6347;line-height:1.6;word-break:keep-all;
+  background:#fff;border:1px dashed #C9DCC2;border-radius:11px;padding:12px;margin-bottom:9px;
+}
+.rschedempty b{color:#2F6A3E}
+.rschedbtn{
+  display:block;width:100%;border:1px solid #2F6A3E;background:#2F6A3E;color:#fff;
+  border-radius:11px;padding:12px;font-size:13px;font-weight:850;letter-spacing:-.01em;
+}
+.wk{display:flex;flex-direction:column;gap:0;background:#fff;border:1px solid #DCE9D7;border-radius:11px;overflow:hidden}
+.wkrow{display:flex;gap:9px;align-items:flex-start;padding:9px 11px;border-top:1px solid #EDF3EA}
+.wkrow:first-child{border-top:0}
+.wkrow .wd{
+  flex:0 0 auto;width:26px;height:26px;display:flex;align-items:center;justify-content:center;
+  border-radius:8px;background:#E4F0DF;border:1px solid #C9DCC2;color:#2F6A3E;
+  font-size:11.5px;font-weight:850;
+}
+.wkrow p{font-size:12.5px;font-weight:650;color:#33452C;line-height:1.55;word-break:keep-all;white-space:pre-wrap}
+.wkmemo{
+  margin:9px 0 0;padding:10px 11px;border-radius:11px;background:#FFFDF4;border:1px solid #EFE0BE;
+  font-size:12px;font-weight:650;color:#4A3418;line-height:1.6;word-break:keep-all;white-space:pre-wrap;
+}
+.wkmemo b{display:inline-block;font-size:10px;font-weight:850;color:#8A6412;background:#FBE9AE;border:1px solid #E7CE7E;border-radius:6px;padding:1px 6px;margin-right:6px;vertical-align:1px}
+.rsched .rschedbtn{margin-top:9px;background:#fff;color:#2F6A3E;border-color:#BFD8B6}
+/* 시간표 적는 시트 */
+.schedhint{font-size:11.5px;font-weight:700;color:#7A6248;line-height:1.55;margin:-4px 0 12px}
+.schedgrid{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.schedfld{flex-direction:row;align-items:flex-start;gap:8px;margin-bottom:0}
+.schedfld>span{
+  flex:0 0 30px;min-width:30px;padding:10px 0;text-align:center;border-radius:9px;
+  background:#F8EEDD;border:1px solid #EBDCC4;color:#6A4826;font-size:12px;font-weight:850;
+}
+.schedfld textarea{flex:1;min-width:0;min-height:54px;resize:vertical;line-height:1.5}
+
+/* 카드 헤더 안 ✏️ 수정 버튼 (시간표·루틴 각각 따로 고치기, 2026-12-04) */
+.rblock header.withedit{position:relative;padding-right:62px}
+.rbedit{
+  position:absolute;right:0;top:-1px;font-size:10.5px;font-weight:850;letter-spacing:-.01em;
+  color:#6A4826;background:#FFF6E2;border:1px solid #EBDCC4;border-radius:999px;padding:4px 9px;
+}
+.rmemoedit{font-size:10.5px}
+.rschedhead{align-items:center}
+.rschedtop{
+  flex:0 0 auto;font-size:11px;font-weight:850;letter-spacing:-.01em;color:#2F6A3E;
+  background:#fff;border:1px solid #BFD8B6;border-radius:999px;padding:5px 10px;
+}
+.rblock.memo.daily header.withedit{padding-right:60px}

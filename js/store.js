@@ -7,6 +7,8 @@
    · customCategories : 사용자가 만든 새 영역
    · customPosts      : 사용자가 새로 쓴 교육자료 글
    · resourceEdits    : 기본 글·항목의 제목/부제/본문/이름 덮어쓰기
+   · routineOverrides : ☀️ 매일 루틴·📌 기본 방향 카드만 따로 고친 내용 { 'mm-minguk-daily': {rows} }
+   · schedules        : 🗓️ 주간 시간표 { minguk: {...}, ijoon: {...} } (2026-12-04)
    ========================================================= */
 window.BoardStore = (function () {
   'use strict';
@@ -24,10 +26,14 @@ window.BoardStore = (function () {
   var LS_KEY = 'study-board-state-v1';
   var LS_RES = 'study-board-res-checks-v1';
   var LS_X = 'study-board-res-extra-v1';
+  var LS_SCHED = 'study-board-schedules-v1';
 
   var state = null;
   var resources = {};
-  var extra = { res: [], cats: [], posts: [], edits: {} };
+  var extra = { res: [], cats: [], posts: [], edits: {}, routines: {} };
+  var schedules = {};          /* { minguk: { days:{mon..sun}, memo }, ijoon: {...} } */
+  var schedRemote = '{}';      /* 마지막으로 서버에서 확인한 schedules (내 저장이 되돌려지지 않게) */
+  var schedNeedPush = false;   /* 이 기기에만 있던 시간표를 서버로 올려야 하는 경우 */
   var db = null, docRef = null, fsSet = null;
   var mode = 'local';
   var onRemote = null, onResRemote = null;
@@ -52,6 +58,12 @@ window.BoardStore = (function () {
   function writeLSX(v) {
     try { localStorage.setItem(LS_X, JSON.stringify(v)); } catch (e) {}
   }
+  function readLSSched() {
+    try { return JSON.parse(localStorage.getItem(LS_SCHED) || 'null'); } catch (e) { return null; }
+  }
+  function writeLSSched(v) {
+    try { localStorage.setItem(LS_SCHED, JSON.stringify(v)); } catch (e) {}
+  }
   function clone(v) { return JSON.parse(JSON.stringify(v)); }
   function errText(e) {
     if (!e) return '알 수 없는 오류';
@@ -64,7 +76,8 @@ window.BoardStore = (function () {
       res: isArr(d.customResources) ? d.customResources : [],
       cats: isArr(d.customCategories) ? d.customCategories : [],
       posts: isArr(d.customPosts) ? d.customPosts : [],
-      edits: isMap(d.resourceEdits) ? d.resourceEdits : {}
+      edits: isMap(d.resourceEdits) ? d.resourceEdits : {},
+      routines: isMap(d.routineOverrides) ? d.routineOverrides : {}
     };
     return o;
   }
@@ -98,9 +111,18 @@ window.BoardStore = (function () {
             writeLS(state);
             if (isMap(d0.resources)) { resources = clone(d0.resources); writeLSRes(resources); }
             if (isArr(d0.customResources) || isArr(d0.customCategories) ||
-                isArr(d0.customPosts) || isMap(d0.resourceEdits)) {
+                isArr(d0.customPosts) || isMap(d0.resourceEdits) || isMap(d0.routineOverrides)) {
               extra = clone(normExtra(d0));
               writeLSX(extra);
+            }
+            /* 🗓️ 시간표 — 서버에 있으면 서버 것, 없으면 이 기기 것을 올린다 */
+            if (isMap(d0.schedules)) {
+              schedules = clone(d0.schedules);
+              writeLSSched(schedules);
+              schedRemote = JSON.stringify(schedules);
+            } else {
+              schedRemote = '{}';
+              if (Object.keys(schedules).length) schedNeedPush = true;
             }
           } else {
             /* 문서가 비어 있으면 지금 데이터(초기 16권)를 올린다 — merge로 다른 필드 보존 */
@@ -108,6 +130,7 @@ window.BoardStore = (function () {
             return fs.setDoc(ref, { state: clone(state), updatedAt: state.updatedAt || Date.now() }, MERGE);
           }
         }).then(function () {
+          if (schedNeedPush) { schedNeedPush = false; pushSchedules(); }
           fs.onSnapshot(ref, function (s) {
             if (!s.exists()) return;
             if (s.metadata && s.metadata.hasPendingWrites) return;
@@ -118,9 +141,19 @@ window.BoardStore = (function () {
               writeLSRes(resources);
               if (onResRemote) onResRemote(resources);
             }
+            /* 🗓️ 시간표 — 다른 기기에서 고치면 따라온다 */
+            if (isMap(d.schedules)) {
+              var schedTxt = JSON.stringify(d.schedules);
+              if (schedTxt !== schedRemote) {
+                schedRemote = schedTxt;
+                schedules = clone(d.schedules);
+                writeLSSched(schedules);
+                if (onResRemote) onResRemote(resources);
+              }
+            }
             /* 사용자가 추가한 전집·새 영역·새 글·고친 글 — 다른 기기에서 바뀌면 따라온다 */
             if (isArr(d.customResources) || isArr(d.customCategories) ||
-                isArr(d.customPosts) || isMap(d.resourceEdits)) {
+                isArr(d.customPosts) || isMap(d.resourceEdits) || isMap(d.routineOverrides)) {
               var nx = normExtra(d);
               if (JSON.stringify(nx) !== JSON.stringify(extra)) {
                 extra = clone(nx);
@@ -165,8 +198,18 @@ window.BoardStore = (function () {
       customCategories: clone(extra.cats),
       customPosts: clone(extra.posts),
       resourceEdits: clone(extra.edits),
+      routineOverrides: clone(extra.routines),
       customUpdatedAt: Date.now()
     }, { merge: true }).catch(function (e) { lastError = errText(e); });
+  }
+  /* 🗓️ 시간표 저장 — 바뀐 아이만 merge 로 올린다(다른 아이 시간표는 건드리지 않음) */
+  function pushSchedules(kid) {
+    if (mode !== 'firebase' || !docRef || !fsSet) return;
+    var only = {};
+    if (kid && schedules[kid]) only[kid] = clone(schedules[kid]);
+    else only = clone(schedules);
+    fsSet(docRef, { schedules: only, schedulesUpdatedAt: Date.now() }, { merge: true })
+      .catch(function (e) { lastError = errText(e); });
   }
   function queueExtra() {
     writeLSX(extra);
@@ -189,6 +232,8 @@ window.BoardStore = (function () {
   if (isMap(savedRes)) resources = savedRes;
   var savedX = readLSX();
   if (isMap(savedX)) extra = clone(normExtra(savedX));
+  var savedSched = readLSSched();
+  if (isMap(savedSched)) schedules = clone(savedSched);
 
   return {
     init: function (onRemoteChange, onResourcesChange) {
@@ -240,6 +285,18 @@ window.BoardStore = (function () {
     getCustomCategories: function () { return extra.cats; },
     getCustomPosts: function () { return extra.posts; },
     getEdits: function () { return extra.edits; },
+    getRoutineOverrides: function () { return extra.routines; },
+
+    /* ☀️ 매일 루틴·📌 기본 방향 카드만 따로 고치기 (null이면 원본 복구) */
+    setRoutine: function (id, obj) {
+      if (!id) return extra.routines;
+      var next = clone(extra.routines);
+      if (obj) { var o = clone(obj); o.updatedAt = Date.now(); next[id] = o; }
+      else delete next[id];
+      extra.routines = next;
+      queueExtra();
+      return extra.routines;
+    },
 
     /* 전집 항목 추가·수정 (id로 같은 항목을 찾아 교체) */
     saveCustomResource: function (item) {
@@ -276,6 +333,23 @@ window.BoardStore = (function () {
       extra.posts = extra.posts.filter(function (x) { return x.id !== id; });
       queueExtra();
       return extra.posts;
+    },
+
+    /* ---------- 🗓️ 주간 시간표 (민국·이준) ---------- */
+    getSchedules: function () { return schedules; },
+    getSchedule: function (kid) { return (kid && isMap(schedules[kid])) ? schedules[kid] : {}; },
+    saveSchedule: function (kid, obj) {
+      if (!kid) return schedules;
+      var next = clone(obj || {});
+      next.updatedAt = Date.now();
+      var all = clone(schedules);
+      all[kid] = next;
+      schedules = all;
+      writeLSSched(schedules);
+      /* 내가 방금 쓴 값으로 기준을 옮겨 — 저장 중에 들어온 옛 스냅샷이 되돌리지 않게 */
+      schedRemote = JSON.stringify(schedules);
+      pushSchedules(kid);
+      return schedules;
     },
 
     /* 기본 글·항목 덮어쓰기 (null이면 원본으로 복구) */

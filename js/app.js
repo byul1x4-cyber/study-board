@@ -242,10 +242,10 @@
         sub: '카페지기 사월 · 소리노출 → 화상영어', kind: 'lib', ref: 'l-english' },
       { id: 'lib-math', cats: ['subject', 'roadmap'], icon: '🔢', title: '사공방 + @ynkkang 수학 로드맵',
         sub: '사공방 기본 + 민국 3권 병렬 계획', kind: 'lib', ref: 'l-math' },
-      { id: 'kid-minguk', cats: ['roadmap'], icon: '👦', title: '민국 사공방 로드맵 표 · 루틴',
-        sub: '매일 루틴 + 이미지 표', kind: 'kid', pin: true, imgs: ['rm-minguk'], memos: ['mm-minguk-daily'] },
-      { id: 'kid-ijoon', cats: ['roadmap'], icon: '👶', title: '이준 사공방 로드맵 표 · 루틴',
-        sub: '이미지 표 + 5세 방향', kind: 'kid', pin: true, imgs: ['rm-ijoon'], memos: ['mm-ijoon'] },
+      { id: 'kid-minguk', cats: ['roadmap'], icon: '👦', title: '민국 학습표',
+        sub: '시간표 · 매일 루틴 · 로드맵', kind: 'kid', pin: true, imgs: ['rm-minguk'], memos: ['mm-minguk-daily'] },
+      { id: 'kid-ijoon', cats: ['roadmap'], icon: '👶', title: '이준 학습표',
+        sub: '시간표 · 기본 방향 · 로드맵', kind: 'kid', pin: true, imgs: ['rm-ijoon'], memos: ['mm-ijoon'] },
       { id: 'ynkkang', cats: ['roadmap'], icon: '📊', title: '@ynkkang 수학 로드맵 최신판 (12/4)',
         sub: '1호·2호 최신 표 3장 + 핵심 원칙', kind: 'kid', imgs: ['rm-yk2a', 'rm-yk2b', 'rm-yk1'], memos: ['mm-ynkkang'] },
       { id: 'workbooks', cats: ['roadmap'], icon: '📋', title: '전과목 문제집 총정리 표',
@@ -291,7 +291,7 @@
     var parts = [];
     if (base.kind === 'kid') {
       (base.memos || []).forEach(function (id) {
-        var m = resMemo(id);
+        var m = routineMemo(id);
         if (m) parts.push(blockText(m));
       });
     } else if (base.kind === 'lib') {
@@ -325,6 +325,12 @@
         var m = resMemo(id);
         if (m) txt += ' ' + [m.title, m.sub || '', (m.rows || []).map(function (r) { return r.k + ' ' + r.v; }).join(' ')].join(' ');
       });
+      /* 🗓️ 시간표에 적힌 내용도 검색에 걸리게 */
+      if (SCHED_KID[e.id]) {
+        var sc = schedOf(SCHED_KID[e.id]);
+        txt += ' 시간표 ' + String(sc.memo || '');
+        schedRows(sc).forEach(function (r) { txt += ' ' + r[0] + ' ' + r[1]; });
+      }
     }
     return nrm(txt).indexOf(q) >= 0;
   }
@@ -377,6 +383,87 @@
     return h;
   }
 
+  /* ---------- 🗓️ 주간 시간표 · ☀️ 루틴 (민국·이준 학습표) ---------- */
+  var SCHED_KID = { 'kid-minguk': 'minguk', 'kid-ijoon': 'ijoon' };
+  var ROUTINE_MEMO = { 'mm-minguk-daily': true, 'mm-ijoon': true };
+  var SCHED_DAYS = [['mon', '월'], ['tue', '화'], ['wed', '수'], ['thu', '목'], ['fri', '금'], ['sat', '토'], ['sun', '일']];
+  var SCHED_FID = { mon: 'sMon', tue: 'sTue', wed: 'sWed', thu: 'sThu', fri: 'sFri', sat: 'sSat', sun: 'sSun' };
+  function schedOf(kid) {
+    return (BoardStore.getSchedule && BoardStore.getSchedule(kid)) || {};
+  }
+  function schedRows(sc) {
+    var days = (sc && sc.days) || {};
+    var out = [];
+    SCHED_DAYS.forEach(function (d) {
+      var v = String(days[d[0]] == null ? '' : days[d[0]]).trim();
+      if (v) out.push([d[1], v]);
+    });
+    return out;
+  }
+  function resSchedHtml(kid) {
+    var sc = schedOf(kid);
+    var rows = schedRows(sc);
+    var memo = String(sc.memo == null ? '' : sc.memo).trim();
+    var empty = !rows.length && !memo;
+    var h = '<section class="rsched" id="rsched">';
+    h += '<header class="rschedhead"><h3>🗓️ 주간 시간표</h3>' +
+      '<button type="button" class="rschedtop" data-schededit="' + esc(kid) + '">' +
+      (empty ? '✏️ 적기' : '✏️ 수정') + '</button></header>';
+    if (empty) {
+      h += '<p class="rschedempty">아직 등록된 시간표가 없어요. <b>✏️ 시간표 적기</b> 버튼을 누르거나 피클에게 알려주시면 채워져요!</p>';
+      h += '<button type="button" class="rschedbtn" data-schededit="' + esc(kid) + '">✏️ 시간표 적기</button>';
+    } else {
+      h += '<div class="wk">';
+      rows.forEach(function (r) {
+        h += '<div class="wkrow"><span class="wd">' + r[0] + '</span>' +
+          '<p>' + esc(r[1]).replace(/\n/g, '<br>') + '</p></div>';
+      });
+      h += '</div>';
+      if (memo) h += '<p class="wkmemo"><b>메모</b>' + esc(memo).replace(/\n/g, '<br>') + '</p>';
+    }
+    h += '</section>';
+    return h;
+  }
+
+  /* ☀️ 매일 루틴·📌 기본 방향 — 사용자가 따로 고친 내용이 있으면 그걸로 */
+  function routineOverrides() {
+    return (BoardStore.getRoutineOverrides && BoardStore.getRoutineOverrides()) || {};
+  }
+  function routineMemo(id) {
+    var m = resMemo(id);
+    if (!m) return null;
+    var ov = routineOverrides()[id];
+    if (!ov || !ov.rows) return m;
+    var copy = {};
+    Object.keys(m).forEach(function (k) { copy[k] = m[k]; });
+    copy.rows = ov.rows;
+    copy.edited = true;
+    return copy;
+  }
+  function routineSeedText(id) {
+    var m = resMemo(id);
+    if (!m) return '';
+    return (m.rows || []).map(function (r) { return r.k ? (r.k + ': ' + r.v) : r.v; }).join('\n');
+  }
+  function routineCurrentText(id) {
+    var ov = routineOverrides()[id];
+    if (ov && ov.rows) {
+      return ov.rows.map(function (r) { return r.k ? (r.k + ': ' + r.v) : r.v; }).join('\n');
+    }
+    return routineSeedText(id);
+  }
+  function parseRoutine(text) {
+    var out = [];
+    String(text || '').split('\n').forEach(function (line) {
+      var l = line.replace(/\s+$/, '');
+      if (!l.trim()) return;
+      var m = l.match(/^([^:：]{1,16})[:：]\s*(.+)$/);
+      if (m) out.push({ k: m[1].trim(), v: m[2].trim() });
+      else out.push({ k: '', v: l.trim() });
+    });
+    return out;
+  }
+
   /* ---------- 상세(글 페이지) ---------- */
   function renderResDetail() {
     var e = null;
@@ -414,20 +501,28 @@
       if (mth) h += resMethodHtml(mth);
     }
     if (e.kind === 'kid') {
+      var schedKid = SCHED_KID[e.id] || null;
+      /* 1) 🗓️ 주간 시간표 → 2) ☀️ 매일 루틴(또는 📌 기본 방향) → 3) 📊 로드맵 표 */
+      if (schedKid) h += resSchedHtml(schedKid);
       /* 사용자가 고친 본문이 있으면 글 카드 대신 그 본문 — 이미지 표는 그대로 */
       if (e.body) {
         h += bodyBlockHtml(e.body, '✏️ 내가 고친 본문');
       } else {
         /* 매일 루틴(top: true)은 표 이미지보다 위 — 폰에서 열면 제일 먼저 보이게 */
         (e.memos || []).forEach(function (id) {
-          var m = resMemo(id);
-          if (m && m.top) h += resBlockHtml(m, true);
+          var m = routineMemo(id);
+          if (m && m.top) h += resBlockHtml(m, true, ROUTINE_MEMO[id] ? id : null);
+        });
+        /* 이준처럼 top 이 아닌 기본 방향 메모도 표 이미지보다 위 */
+        if (schedKid) (e.memos || []).forEach(function (id) {
+          var m = routineMemo(id);
+          if (m && !m.top) h += resBlockHtml(m, true, ROUTINE_MEMO[id] ? id : null);
         });
       }
       if (e.imgs && e.imgs.length) h += '<div class="rgrid big">' + e.imgs.map(resImgHtml).join('') + '</div>';
-      if (!e.body) (e.memos || []).forEach(function (id) {
-        var m = resMemo(id);
-        if (m && !m.top) h += resBlockHtml(m, true);
+      if (!e.body && !schedKid) (e.memos || []).forEach(function (id) {
+        var m = routineMemo(id);
+        if (m && !m.top) h += resBlockHtml(m, true, ROUTINE_MEMO[id] ? id : null);
       });
     }
     h += '<footer class="rend"><button type="button" class="rback wide" data-resback="1">← 목록으로</button></footer>';
@@ -527,12 +622,15 @@
       '<span class="rcap"><b>' + r.icon + ' ' + esc(r.title) + '</b><em>' + esc(r.sub) + '</em></span></button>';
   }
 
-  function resBlockHtml(b, isMemo) {
+  function resBlockHtml(b, isMemo, editId) {
     var h = '<article class="rblock' + (isMemo ? ' memo' : '') + (b.top ? ' daily' : '') + '">';
-    h += '<header><h3>' + (b.icon || '') + ' ' + esc(b.title) + '</h3>' + (b.sub ? '<span>' + esc(b.sub) + '</span>' : '') + '</header>';
+    h += '<header' + (editId ? ' class="withedit"' : '') + '><h3>' + (b.icon || '') + ' ' + esc(b.title) + '</h3>' +
+      (editId ? '<button type="button" class="rbedit" data-routineedit="' + esc(editId) + '">✏️ 수정</button>' : '') +
+      (b.sub ? '<span>' + esc(b.sub) + '</span>' : '') + '</header>';
     h += '<div class="rrows">';
     (b.rows || []).forEach(function (r) {
-      h += '<div class="rrow"><span class="rk">' + esc(r.k) + '</span><p>' + esc(r.v) + '</p></div>';
+      h += '<div class="rrow">' + (r.k ? '<span class="rk">' + esc(r.k) + '</span>' : '') +
+        '<p>' + esc(r.v) + '</p></div>';
     });
     h += '</div>';
     if (b.links && b.links.length) {
@@ -829,6 +927,81 @@
     $('confirmWrap').hidden = false;
   }
 
+  /* =========================================================
+     🗓️ 주간 시간표 적기 시트 (민국·이준)
+     ========================================================= */
+  var schedEditingKid = null;
+  function openSchedSheet(kid) {
+    if (!KID[kid]) return;
+    schedEditingKid = kid;
+    var sc = schedOf(kid);
+    var days = sc.days || {};
+    SCHED_DAYS.forEach(function (d) {
+      var el = $(SCHED_FID[d[0]]);
+      if (el) el.value = String(days[d[0]] == null ? '' : days[d[0]]);
+    });
+    $('sMemo').value = String(sc.memo == null ? '' : sc.memo);
+    $('schedSheetTitle').textContent = '🗓️ ' + (KID[kid] ? KID[kid].label : '') + ' 주간 시간표';
+    $('btnClearSched').hidden = !(schedRows(sc).length || String(sc.memo || '').trim());
+    $('schedSheetWrap').hidden = false;
+    setTimeout(function () { var f = $(SCHED_FID.mon); if (f) f.focus(); }, 70);
+  }
+  function closeSchedForm() {
+    $('schedSheetWrap').hidden = true;
+    schedEditingKid = null;
+  }
+  function saveSched(ev) {
+    ev.preventDefault();
+    var kid = schedEditingKid;
+    if (!kid) { closeSchedForm(); return; }
+    var days = {};
+    var any = false;
+    SCHED_DAYS.forEach(function (d) {
+      var el = $(SCHED_FID[d[0]]);
+      var v = el ? String(el.value).replace(/[ \t]+$/g, '') : '';
+      if (v.trim()) any = true;
+      days[d[0]] = v;
+    });
+    var memo = String($('sMemo').value || '').replace(/[ \t]+$/g, '');
+    if (memo.trim()) any = true;
+    BoardStore.saveSchedule(kid, { days: days, memo: memo });
+    closeSchedForm();
+    toast(any ? '🗓️ 시간표를 저장했어요' : '시간표를 비웠어요');
+    render();
+  }
+
+  /* =========================================================
+     ☀️ 매일 루틴 · 📌 기본 방향 따로 고치기 시트
+     ========================================================= */
+  var routineEditingId = null;
+  function openRoutineSheet(id) {
+    if (!resMemo(id)) return;
+    routineEditingId = id;
+    var m = resMemo(id);
+    $('routineSheetTitle').textContent = (m.icon || '') + ' ' + m.title;
+    $('routBody').value = routineCurrentText(id);
+    $('btnResetRoutine').hidden = !routineOverrides()[id];
+    $('routineSheetWrap').hidden = false;
+    setTimeout(function () { $('routBody').focus(); }, 70);
+  }
+  function closeRoutineForm() {
+    $('routineSheetWrap').hidden = true;
+    routineEditingId = null;
+  }
+  function saveRoutine(ev) {
+    ev.preventDefault();
+    var id = routineEditingId;
+    if (!id) { closeRoutineForm(); return; }
+    var raw = $('routBody').value;
+    var seed = routineSeedText(id);
+    var rows = parseRoutine(raw);
+    var clearOut = !raw.trim() || raw.trim() === seed.trim();
+    BoardStore.setRoutine(id, clearOut ? null : { rows: rows });
+    closeRoutineForm();
+    toast(clearOut ? '원래 루틴 그대로 보여요' : '루틴을 저장했어요');
+    render();
+  }
+
   /* ---------- 처음 화면으로 (헤더 누르면) ---------- */
   function goHome() {
     ui.view = 'books';
@@ -845,6 +1018,10 @@
     $('confirmWrap').hidden = true;
     $('resSheetWrap').hidden = true;
     $('postSheetWrap').hidden = true;
+    $('schedSheetWrap').hidden = true;
+    $('routineSheetWrap').hidden = true;
+    schedEditingKid = null;
+    routineEditingId = null;
     var lb = $('lightbox');
     if (lb) { lb.hidden = true; $('lbImg').src = ''; }
     resEditingId = null; resBaseMode = false; postEditingId = null; postEntryId = null;
@@ -852,7 +1029,6 @@
     render();
     window.scrollTo({ top: 0 });
   }
-
   /* 글 페이지 라우팅 — 해시로 뒤로가기 연동 */
   function resHash(id) { return id ? '#res/' + id : '#res'; }
   function openResEntry(id) {
@@ -1211,9 +1387,12 @@
       h += '<h3>' + b.icon + ' ' + esc(b.title) + (b.sub ? ' <small>(' + esc(b.sub) + ')</small>' : '') + '</h3>';
       (b.rows || []).forEach(function (r) { h += '<p><b>' + esc(r.k) + '</b> ' + esc(r.v) + '</p>'; });
     });
-    (RES.memos || []).forEach(function (m) {
+    (RES.memos || []).forEach(function (base) {
+      var m = routineMemo(base.id) || base;
       h += '<h3>' + m.icon + ' ' + esc(m.title) + '</h3>';
-      (m.rows || []).forEach(function (r) { h += '<p><b>' + esc(r.k) + '</b> ' + esc(r.v) + '</p>'; });
+      (m.rows || []).forEach(function (r) {
+        h += '<p>' + (r.k ? '<b>' + esc(r.k) + '</b> ' : '') + esc(r.v) + '</p>';
+      });
     });
     $('printDoc').innerHTML = h;
   }
@@ -1262,6 +1441,14 @@
     }
     if (e.target.closest('[data-postadd]')) {
       openPostSheet(null);
+      return;
+    }
+    if (e.target.closest('[data-schededit]')) {
+      openSchedSheet(e.target.closest('[data-schededit]').dataset.schededit);
+      return;
+    }
+    if (e.target.closest('[data-routineedit]')) {
+      openRoutineSheet(e.target.closest('[data-routineedit]').dataset.routineedit);
       return;
     }
     if (e.target.closest('[data-postedit]')) {
@@ -1358,6 +1545,8 @@
       if (wrap && wrap.id === 'confirmWrap') { deletingId = null; deletingKind = 'book'; }
       if (wrap && wrap.id === 'resSheetWrap') { resEditingId = null; resBaseMode = false; }
       if (wrap && wrap.id === 'postSheetWrap') { postEditingId = null; postEntryId = null; }
+      if (wrap && wrap.id === 'schedSheetWrap') { schedEditingKid = null; }
+      if (wrap && wrap.id === 'routineSheetWrap') { routineEditingId = null; }
       return;
     }
     if (t.dataset.subject) { ui.subject = t.dataset.subject; render(); return; }
@@ -1376,6 +1565,18 @@
   $('bookForm').addEventListener('submit', saveBook);
   $('resForm').addEventListener('submit', saveResItem);
   $('postForm').addEventListener('submit', savePost);
+  $('schedForm').addEventListener('submit', saveSched);
+  $('routineForm').addEventListener('submit', saveRoutine);
+  $('btnResetRoutine').addEventListener('click', function () {
+    var id = routineEditingId;
+    closeRoutineForm();
+    if (id) { BoardStore.setRoutine(id, null); toast('원본으로 되돌렸어요'); render(); }
+  });
+  $('btnClearSched').addEventListener('click', function () {
+    SCHED_DAYS.forEach(function (d) { var el = $(SCHED_FID[d[0]]); if (el) el.value = ''; });
+    $('sMemo').value = '';
+    var f = $(SCHED_FID.mon); if (f) f.focus();
+  });
   $('btnDeleteRes').addEventListener('click', function () {
     var id = resEditingId;
     closeResForm();
@@ -1412,6 +1613,10 @@
       $('confirmWrap').hidden = true;
       $('resSheetWrap').hidden = true;
       $('postSheetWrap').hidden = true;
+      $('schedSheetWrap').hidden = true;
+      $('routineSheetWrap').hidden = true;
+      schedEditingKid = null;
+      routineEditingId = null;
     }
   });
   ['fKid', 'fSubject', 'fTrack', 'fStatus', 'rState', 'pCat'].forEach(function (id) {
