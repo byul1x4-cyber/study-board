@@ -669,7 +669,8 @@ input, textarea, select{font-size:16px !important}
   flex:0 0 30px;min-width:30px;padding:10px 0;text-align:center;border-radius:9px;
   background:#F8EEDD;border:1px solid #EBDCC4;color:#6A4826;font-size:12px;font-weight:850;
 }
-.schedfld textarea{flex:1;min-width:0;min-height:54px;resize:vertical;line-height:1.5}
+.schedfld textarea{flex:1;min-width:0;min-height:46px;height:46px;padding:8px 10px;resize:vertical;line-height:1.45}
+.schedgrid+.fld textarea{min-height:96px}
 
 /* 카드 헤더 안 ✏️ 수정 버튼 (시간표·루틴 각각 따로 고치기, 2026-12-04) */
 .rblock header.withedit{position:relative;padding-right:62px}

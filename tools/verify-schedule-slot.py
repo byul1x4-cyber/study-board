@@ -9,6 +9,7 @@ from playwright.sync_api import sync_playwright
 URL = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8821/'
 SHOT = sys.argv[2] if len(sys.argv) > 2 else '/workspace/work/study-board-schedule-slot.png'
 SAVE = '--nosave' not in sys.argv   # 라이브(실제 가족 문서)에서는 저장을 누르지 않는다
+NOBLOCK = '--noblock' in sys.argv   # 읽기만 하는 라이브 캡처용 — 저장을 누르지 않을 때만 쓴다
 os.makedirs(os.path.dirname(SHOT), exist_ok=True)
 
 errors, pageerrs, blocked = [], [], []
@@ -42,7 +43,8 @@ with sync_playwright() as p:
                                'HOME': '/workspace', 'PATH': '/usr/bin:/bin'})
     ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2,
                         user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1')
-    ctx.route(re.compile(r'firestore\.googleapis\.com|firebaseio\.com|firebaseinstallations|identitytoolkit'), block_all)
+    if not NOBLOCK:
+        ctx.route(re.compile(r'firestore\.googleapis\.com|firebaseio\.com|firebaseinstallations|identitytoolkit'), block_all)
     pg = ctx.new_page()
     pg.on('console', lambda m: errors.append(f'{m.type}: {m.text}') if m.type == 'error' else None)
     pg.on('pageerror', lambda e: pageerrs.append(str(e)))
