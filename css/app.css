@@ -286,21 +286,64 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
 
 /* ===== 인쇄 / PDF (굿노트용) ===== */
 .printdoc{display:none}
+/* 서식은 화면에서도 그대로 씁니다 — 아이폰 PDF는 이 모양을 오프스크린에서 캡처해 만듭니다 */
+.printdoc{color:#000;font-size:11pt}
+.printdoc h1{font-size:19pt;font-weight:800;letter-spacing:-.02em;margin:0 0 2mm}
+.printdoc .psub{font-size:9.5pt;color:#555;margin:2mm 0 6mm}
+.printdoc h2{font-size:13pt;font-weight:800;margin:6mm 0 2mm;padding-bottom:1.4mm;border-bottom:1.4pt solid #333}
+.printdoc h3{font-size:11pt;font-weight:800;margin:4mm 0 1.5mm}
+.printdoc h3 small{font-size:9pt;font-weight:700;color:#666}
+.printdoc p{font-size:10pt;line-height:1.5;margin:0 0 2mm}
+.printdoc table{width:100%;border-collapse:collapse;font-size:9pt;table-layout:fixed;margin:0 0 3mm}
+.printdoc th{background:#F0E7D8;font-weight:800;text-align:left;padding:1.6mm 2mm;border:.6pt solid #999}
+.printdoc td{padding:1.6mm 2mm;border:.6pt solid #bbb;vertical-align:top;word-break:keep-all;overflow-wrap:anywhere}
+.printdoc td.st{white-space:nowrap;font-weight:700}
+.printdoc .pgbreak{display:none}
+.printdoc .pfoot{margin-top:6mm;font-size:8.5pt;color:#666}
 @media print{
   @page{size:A4;margin:12mm}
   html,body{background:#fff;padding:0}
   body>*{display:none !important}
   .printdoc{display:block !important;color:#000;font-size:11pt}
-  .printdoc h1{font-size:19pt;font-weight:800;letter-spacing:-.02em}
-  .printdoc .psub{font-size:9.5pt;color:#555;margin:2mm 0 6mm}
-  .printdoc h2{font-size:13pt;font-weight:800;margin:6mm 0 2mm;padding-bottom:1.4mm;border-bottom:1.4pt solid #333}
-  .printdoc table{width:100%;border-collapse:collapse;font-size:9pt;table-layout:fixed}
-  .printdoc th{background:#F0E7D8;font-weight:800;text-align:left;padding:1.6mm 2mm;border:.6pt solid #999}
-  .printdoc td{padding:1.6mm 2mm;border:.6pt solid #bbb;vertical-align:top;word-break:keep-all;overflow-wrap:anywhere}
-  .printdoc td.st{white-space:nowrap;font-weight:700}
-  .printdoc .pgbreak{break-before:page;page-break-before:always}
-  .printdoc .pfoot{margin-top:6mm;font-size:8.5pt;color:#666}
+  .printdoc .pgbreak{display:block;break-before:page;page-break-before:always}
 }
+
+/* PDF 만들기 — 화면 밖 스테이지 (A4 폭 794px - 좌우 여백 12mm 씩 = 703px) */
+.pdfstage{
+  position:fixed;left:-10000px;top:0;width:703px;height:0;overflow:visible;
+  z-index:-1;background:#fff;pointer-events:none;
+}
+.pdfstage .printdoc{display:block !important;width:703px;background:#fff;padding:0;margin:0}
+.pdfpage{width:703px;background:#fff;overflow:hidden}
+
+/* PDF 시트 */
+.pdfsheet{
+  position:relative;width:calc(100% - 24px);max-width:400px;background:var(--paper);
+  border-radius:18px;padding:16px 15px calc(14px + env(safe-area-inset-bottom));
+  max-height:88vh;overflow-y:auto;box-shadow:0 20px 50px -20px rgba(42,33,26,.7);
+  animation:up .18s ease-out;
+}
+.pdfsheet-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.pdfsheet-head h2{font-size:15.5px;font-weight:850;letter-spacing:-.02em;flex:1}
+.pdfsheet-head .x{
+  width:30px;height:30px;border-radius:50%;border:1px solid var(--line);
+  background:#fff;color:#7A6248;font-size:14px;font-weight:800;line-height:1;
+}
+.pdfstatus{
+  font-size:12.5px;font-weight:750;color:#4A3418;line-height:1.45;white-space:pre-line;
+  background:#FFFCF5;border:1px solid var(--line);border-radius:12px;padding:9px 11px;
+}
+.pdfstatus.ok{background:#EFF6EC;border-color:#CBDCC4;color:#2F6A3E}
+.pdfstatus.err{background:#FBEDE9;border-color:#E7C6BC;color:#A24A3A}
+.pdfthumbs{display:flex;gap:8px;overflow-x:auto;margin:10px 0 4px;padding-bottom:4px}
+.pdfthumbs:empty{display:none}
+.pdfthumbs img{
+  height:150px;width:auto;border:1px solid var(--line);border-radius:6px;background:#fff;
+  box-shadow:0 6px 14px -10px rgba(0,0,0,.6);flex:0 0 auto;
+}
+.pdfbtns{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.pdfbtns .btn:disabled{opacity:.5}
+.pdfhint{font-size:11px;font-weight:650;color:var(--muted);line-height:1.45;margin-top:8px;text-align:center}
 
 /* ===== 접이식 로드맵 표 ===== */
 .roadmap{margin-top:14px;background:#FFFCF5;border:1px solid var(--line);border-radius:14px;padding:0 12px 4px}

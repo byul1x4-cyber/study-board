@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="교육 보드">
 <title>📚 우리집 교육 보드</title>
-<link rel="stylesheet" href="css/app.css?v=10">
+<link rel="stylesheet" href="css/app.css?v=11">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="icon" href="assets/icon-192.png">
@@ -24,7 +24,7 @@
       </span>
     </button>
     <div class="top-actions">
-      <button id="btnPrint" class="mini" title="PDF로 저장 · 인쇄">📄 PDF</button>
+      <button id="btnPrint" class="mini" title="A4 PDF로 저장 · 굿노트 · 인쇄">📄 PDF</button>
     </div>
   </header>
 
@@ -278,6 +278,24 @@
     </div>
   </div>
 
+  <!-- 📄 A4 PDF 만들기 시트 -->
+  <div class="sheet-wrap center" id="pdfWrap" hidden>
+    <div class="sheet-bg" data-close="1"></div>
+    <div class="pdfsheet">
+      <div class="pdfsheet-head">
+        <h2>📄 A4 PDF 만들기</h2>
+        <button type="button" class="x" data-close="1" aria-label="닫기">✕</button>
+      </div>
+      <p class="pdfstatus" id="pdfStatus">PDF를 준비하는 중…</p>
+      <div class="pdfthumbs" id="pdfThumbs"></div>
+      <div class="pdfbtns">
+        <button type="button" class="btn primary" id="pdfSave" disabled>📥 PDF 저장 / 굿노트로 보내기</button>
+        <button type="button" class="btn ghost" id="pdfPrint">🖨️ 인쇄하기 (사파리·PC)</button>
+      </div>
+      <p class="pdfhint">아이폰 — 공유 창에서 <b>파일에 저장</b> 또는 <b>굿노트</b>를 고르면 끝이에요.<br>PC — 파일로 저장한 뒤 열면 됩니다.</p>
+    </div>
+  </div>
+
   <div class="toast" id="toast" hidden></div>
 
   <!-- 이미지 크게 보기 -->
@@ -292,9 +310,9 @@
 <!-- 인쇄·PDF 전용 (body 바로 아래 — 인쇄 시 .app 전체를 숨기기 때문) -->
 <section id="printDoc" class="printdoc" aria-hidden="true"></section>
 
-<script src="js/data.js?v=10"></script>
-<script src="js/resources.js?v=10"></script>
-<script src="js/store.js?v=10"></script>
-<script src="js/app.js?v=10"></script>
+<script src="js/data.js?v=11"></script>
+<script src="js/resources.js?v=11"></script>
+<script src="js/store.js?v=11"></script>
+<script src="js/app.js?v=11"></script>
 </body>
 </html>

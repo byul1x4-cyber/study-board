@@ -1397,6 +1397,345 @@
     $('printDoc').innerHTML = h;
   }
 
+  /* ---------- 📄 A4 PDF — 아이폰에서 '진짜 파일'로 만들기 ---------- */
+  /* A4 210×297mm, 여백 12mm → 내용 186×273mm. 96dpi에서 1mm = 3.7795px */
+  var PDF_W = 703;       /* 186mm */
+  var PDF_H = 1032;      /* 273mm */
+  var PDF_SCALE = 2;     /* 폰 화면(레티나)에서도 글자가 또렷하게 */
+  var PDF_MARGIN = 12;   /* mm */
+  var pdfState = { busy: false, blob: null, file: null, pages: 0 };
+  var pdfLibs = null;
+  var pdfRunId = 0;
+
+  function loadScript(src, timeout) {
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      var done = false;
+      var timer = setTimeout(function () {
+        if (done) return;
+        done = true;
+        reject(new Error('시간 초과: ' + src));
+      }, timeout || 10000);
+      s.src = src;
+      s.async = true;
+      s.onload = function () { if (!done) { done = true; clearTimeout(timer); resolve(); } };
+      s.onerror = function () {
+        if (done) return;
+        done = true; clearTimeout(timer);
+        if (s.parentNode) s.parentNode.removeChild(s);
+        reject(new Error('불러오지 못함: ' + src));
+      };
+      document.head.appendChild(s);
+    });
+  }
+
+  /* 앱에 넣어 둔 vendor/ 파일을 먼저 쓰고, 없으면 CDN에서 받아 옵니다 */
+  function ensurePdfLibs() {
+    if (window.html2canvas && window.jspdf && window.jspdf.jsPDF) return Promise.resolve();
+    if (pdfLibs) return pdfLibs;
+    var h2c = ['vendor/html2canvas.min.js?v=11', 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'];
+    var jsp = ['vendor/jspdf.umd.min.js?v=11', 'https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js'];
+    function pick(list) { return loadScript(list[0]).catch(function () { return loadScript(list[1], 15000); }); }
+    pdfLibs = pick(h2c).then(function () { return pick(jsp); }).then(function () {
+      if (!window.html2canvas) throw new Error('PDF 도구(html2canvas)를 불러오지 못했어요');
+      if (!(window.jspdf && window.jspdf.jsPDF)) throw new Error('PDF 도구(jsPDF)를 불러오지 못했어요');
+    }).catch(function (e) { pdfLibs = null; throw e; });
+    return pdfLibs;
+  }
+
+  function pdfFileName() {
+    var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return '우리집-교육보드-' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '.pdf';
+  }
+
+  function pdfStatus(msg, kind) {
+    var el = $('pdfStatus');
+    if (!el) return;
+    el.textContent = msg;
+    el.className = 'pdfstatus' + (kind ? ' ' + kind : '');
+  }
+
+  /* 긴 표는 행 단위로 나눠서 다음 장에 이어 붙입니다 (thead 는 장마다 반복) */
+  function pdfSplitTable(table, availFirst) {
+    var thead = table.tHead;
+    var headH = thead ? thead.getBoundingClientRect().height : 0;
+    var body = table.tBodies[0];
+    if (!body) return null;
+    var cg = table.querySelector('colgroup');
+    var rows = Array.prototype.slice.call(body.rows);
+    if (!rows.length) return null;
+    var chunks = [], buf = [], curH = headH, avail = availFirst || PDF_H;
+    rows.forEach(function (tr) {
+      var rh = tr.getBoundingClientRect().height;
+      if (buf.length && curH + rh > avail) {
+        chunks.push({ html: buf, h: curH });
+        buf = []; curH = headH; avail = PDF_H;
+      }
+      buf.push(tr.outerHTML);
+      curH += rh;
+    });
+    if (buf.length) chunks.push({ html: buf, h: curH });
+    return chunks.map(function (c) {
+      var t = document.createElement('table');
+      if (table.className) t.className = table.className;
+      if (cg) t.appendChild(cg.cloneNode(true));
+      if (thead) {
+        var th = document.createElement('thead');
+        th.innerHTML = thead.innerHTML;
+        t.appendChild(th);
+      }
+      var tb = document.createElement('tbody');
+      tb.innerHTML = c.html.join('');
+      t.appendChild(tb);
+      return { el: t, h: c.h };
+    });
+  }
+
+  /* 화면 밖 스테이지에서 실제 높이를 재서 A4 한 장씩 잘라 담습니다 */
+  function pdfPaginate(docEl) {
+    var pages = [[]], used = 0;
+    function last() { return pages[pages.length - 1]; }
+    function fresh() { pages.push([]); used = 0; }
+    function put(el, h) { last().push(el); used += h; }
+
+    Array.prototype.slice.call(docEl.childNodes).forEach(function (node) {
+      if (node.nodeType !== 1) {
+        if (node.nodeType === 3 && node.nodeValue.replace(/\s/g, '')) {
+          var wrap = document.createElement('p');
+          wrap.textContent = node.nodeValue;
+          node = wrap;
+        } else { return; }
+      }
+      var el = node;
+      if (el.classList && el.classList.contains('pgbreak')) { if (last().length) fresh(); return; }
+
+      var cs = getComputedStyle(el);
+      var mt = parseFloat(cs.marginTop) || 0;
+      var mb = parseFloat(cs.marginBottom) || 0;
+      var hgt = el.getBoundingClientRect().height;
+
+      if (el.tagName === 'TABLE' && hgt + mt + mb > PDF_H) {
+        var avail = PDF_H - used;
+        if (avail < 150) { fresh(); avail = PDF_H; }
+        var parts = pdfSplitTable(el, avail);
+        if (parts && parts.length) {
+          parts.forEach(function (p, i) {
+            var ph = p.h + mb + (used > 0 ? mt : 0);
+            if (used > 0 && used + ph > PDF_H) { fresh(); ph = p.h + mb; }
+            put(p.el, ph);
+            if (i < parts.length - 1) fresh();
+          });
+          return;
+        }
+      }
+
+      var h = hgt + mb + (used > 0 ? mt : 0);
+      if (used > 0 && used + h > PDF_H) { fresh(); h = hgt + mb; }
+      put(el.cloneNode(true), h);
+    });
+
+    return pages.filter(function (p) { return p.length; });
+  }
+
+  /* buildPrint() → 오프스크린 렌더 → 페이지별 캔버스 */
+  function pdfBuildPages(onStep, onPage) {
+    buildPrint();
+    var stage = document.createElement('div');
+    stage.className = 'pdfstage';
+    var holder = document.createElement('div');
+    holder.className = 'printdoc pdfdoc';
+    stage.appendChild(holder);
+    document.body.appendChild(stage);
+
+    function cleanup() { if (stage.parentNode) stage.parentNode.removeChild(stage); }
+
+    var pages;
+    try {
+      holder.innerHTML = $('printDoc').innerHTML;
+      holder.offsetHeight; /* 강제 레이아웃 */
+      pages = pdfPaginate(holder);
+      while (holder.firstChild) holder.removeChild(holder.firstChild);
+    } catch (e) { cleanup(); return Promise.reject(e); }
+
+    if (!pages.length) { cleanup(); return Promise.reject(new Error('PDF로 만들 내용이 없어요')); }
+
+    var rendered = 0, i = 0;
+    function next() {
+      if (i >= pages.length) { cleanup(); return Promise.resolve(rendered); }
+      var pageEl = document.createElement('div');
+      pageEl.className = 'pdfpage';
+      pages[i].forEach(function (n) { pageEl.appendChild(n); });
+      holder.appendChild(pageEl);
+      if (onStep) onStep(i + 1, pages.length);
+      return window.html2canvas(pageEl, {
+        backgroundColor: '#ffffff',
+        scale: PDF_SCALE,
+        logging: false,
+        useCORS: true,
+        imageTimeout: 12000
+      }).then(function (cv) {
+        if (pageEl.parentNode) holder.removeChild(pageEl);
+        /* 한 장씩 바로 PDF에 넣고 캔버스는 버립니다 — 아이폰 메모리 때문에 */
+        if (onPage) onPage(cv, i, pages.length);
+        rendered = i + 1;
+        cv.width = 0;
+        cv.height = 0;
+        i += 1;
+        return next();
+      });
+    }
+    return next().catch(function (e) { cleanup(); throw e; });
+  }
+
+  function pdfNewDoc() {
+    var jsPDF = window.jspdf.jsPDF;
+    return new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+  }
+
+  function pdfAddPage(pdf, canvas, index) {
+    var w = 210 - PDF_MARGIN * 2;
+    var maxH = 297 - PDF_MARGIN * 2;
+    if (index) pdf.addPage('a4', 'portrait');
+    var h = Math.min(canvas.height * w / canvas.width, maxH);
+    pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', PDF_MARGIN, PDF_MARGIN, w, h);
+  }
+
+  function pdfThumb(cv) {
+    var w = 132, h = Math.max(1, Math.round(cv.height * w / cv.width));
+    var c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    var g = c.getContext('2d');
+    g.fillStyle = '#fff';
+    g.fillRect(0, 0, w, h);
+    g.drawImage(cv, 0, 0, w, h);
+    return c.toDataURL('image/jpeg', 0.82);
+  }
+
+  function pdfIsIOS() {
+    var ua = navigator.userAgent || '';
+    if (/iPad|iPhone|iPod/.test(ua)) return true;
+    return /Macintosh/.test(ua) && 'ontouchend' in document; /* iPadOS 13+ */
+  }
+
+  function pdfCanShare() {
+    try {
+      return !!(navigator.canShare && pdfState.file && navigator.canShare({ files: [pdfState.file] }));
+    } catch (e) { return false; }
+  }
+
+  function pdfMakeFile(blob) {
+    try { return new File([blob], pdfFileName(), { type: 'application/pdf' }); }
+    catch (e) { blob.name = pdfFileName(); return blob; }
+  }
+
+  function pdfDownload() {
+    if (!pdfState.blob) return;
+    var name = pdfFileName();
+    var url = URL.createObjectURL(pdfState.blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    a.rel = 'noopener';
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () {
+      URL.revokeObjectURL(url);
+      if (a.parentNode) a.parentNode.removeChild(a);
+    }, 8000);
+    pdfStatus('⬇️ ' + name + ' 로 저장했어요 · 아이폰은 [파일 → 다운로드]에 들어 있어요', 'ok');
+  }
+
+  function pdfShare(auto) {
+    var file = pdfState.file;
+    if (!file) return;
+    if (!navigator.share || !pdfCanShare()) { pdfDownload(); return; }
+    navigator.share({
+      files: [file],
+      title: '우리집 교육 보드',
+      text: '우리집 교육 보드 A4 PDF — ' + pdfFileName()
+    }).then(function () {
+      pdfStatus('✅ 공유 창에서 저장했어요. 굿노트에 넣으려면 공유 창에서 노트 앱을 골라 주세요.', 'ok');
+    }).catch(function (err) {
+      var name = (err && err.name) || '';
+      if (name === 'AbortError') { pdfStatus('저장을 취소했어요. 다시 하려면 아래 버튼을 눌러 주세요.'); return; }
+      if (auto && name === 'NotAllowedError') {
+        /* 아이폰은 버튼을 누른 흐름에서만 공유를 열어 줍니다 */
+        pdfStatus('👉 아래 [📥 PDF 저장 / 굿노트로 보내기] 버튼을 한 번 눌러 주세요', 'ok');
+        return;
+      }
+      pdfDownload();
+    });
+  }
+
+  function pdfSaveOrShare() {
+    if (!pdfState.file) { toast('아직 PDF를 만드는 중이에요'); return; }
+    if (pdfCanShare()) pdfShare(false); else pdfDownload();
+  }
+
+  function closePdfSheet() {
+    $('pdfWrap').hidden = true;
+    pdfRunId += 1; /* 진행 중이던 만들기는 결과를 버립니다 */
+  }
+
+  function pdfReset() {
+    pdfState = { busy: false, blob: null, file: null, pages: 0 };
+    var th = $('pdfThumbs');
+    if (th) th.innerHTML = '';
+    var sv = $('pdfSave');
+    if (sv) sv.disabled = true;
+  }
+
+  function openPdfSheet() {
+    if (pdfState.busy) return;
+    var run = ++pdfRunId;
+    pdfReset();
+    pdfState.busy = true;
+    $('pdfWrap').hidden = false;
+    pdfStatus('PDF 도구를 불러오는 중…');
+    $('pdfSave').disabled = true;
+
+    var pdf = null;
+    var thumbs = [];
+
+    ensurePdfLibs().then(function () {
+      if (run !== pdfRunId) return null;
+      pdfStatus('A4 PDF를 만드는 중… (1쪽 그리는 중)');
+      return (document.fonts && document.fonts.ready) ? document.fonts.ready : null;
+    }).then(function () {
+      if (run !== pdfRunId) return null;
+      pdf = pdfNewDoc();
+      return pdfBuildPages(function (n, total) {
+        if (run !== pdfRunId) return;
+        pdfStatus('A4 PDF를 만드는 중… (' + n + '/' + total + '쪽)');
+      }, function (cv, idx) {
+        if (run !== pdfRunId) return;
+        pdfAddPage(pdf, cv, idx);
+        thumbs.push(pdfThumb(cv));
+      });
+    }).then(function (pageCount) {
+      if (run !== pdfRunId || !pageCount) return;
+      var blob = pdf.output('blob');
+      var kb = Math.max(1, Math.round(blob.size / 1024));
+      pdfState.blob = blob;
+      pdfState.file = pdfMakeFile(blob);
+      pdfState.pages = pageCount;
+      $('pdfThumbs').innerHTML = thumbs.map(function (src) {
+        return '<img alt="PDF 미리보기" src="' + src + '">';
+      }).join('');
+      pdfStatus('✅ ' + pageCount + '쪽 PDF가 준비됐어요 · ' + (kb >= 1024 ? (kb / 1024).toFixed(1) + 'MB' : kb + 'KB'), 'ok');
+      $('pdfSave').disabled = false;
+      pdfState.busy = false;
+      if (pdfIsIOS() && pdfCanShare()) pdfShare(true);
+    }).catch(function (err) {
+      if (run !== pdfRunId) return;
+      pdfState.busy = false;
+      $('pdfSave').disabled = true;
+      pdfStatus('⚠️ PDF를 만들지 못했어요 — ' + ((err && (err.message || err.name)) || '알 수 없는 오류') + '\n[🖨️ 인쇄하기]로 저장해 보세요.', 'err');
+    });
+  }
+
   /* ---------- 동기화 표시 ---------- */
   var syncTimer = null;
   function syncText() {
@@ -1547,6 +1886,7 @@
       if (wrap && wrap.id === 'postSheetWrap') { postEditingId = null; postEntryId = null; }
       if (wrap && wrap.id === 'schedSheetWrap') { schedEditingKid = null; }
       if (wrap && wrap.id === 'routineSheetWrap') { routineEditingId = null; }
+      if (wrap && wrap.id === 'pdfWrap') { pdfRunId += 1; pdfReset(); }
       return;
     }
     if (t.dataset.subject) { ui.subject = t.dataset.subject; render(); return; }
@@ -1603,9 +1943,12 @@
     if (id) askDelete(id);
   });
   $('confirmYes').addEventListener('click', doDelete);
-  $('btnPrint').addEventListener('click', function () {
+  $('btnPrint').addEventListener('click', openPdfSheet);
+  $('pdfSave').addEventListener('click', pdfSaveOrShare);
+  $('pdfPrint').addEventListener('click', function () {
     buildPrint();
-    window.print();
+    closePdfSheet();
+    setTimeout(function () { window.print(); }, 150);
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
@@ -1615,6 +1958,7 @@
       $('postSheetWrap').hidden = true;
       $('schedSheetWrap').hidden = true;
       $('routineSheetWrap').hidden = true;
+      if (!$('pdfWrap').hidden) { closePdfSheet(); }
       schedEditingKid = null;
       routineEditingId = null;
     }
