@@ -222,7 +222,7 @@ window.RESOURCES = {
     { id: 'rm-minguk', icon: '👦',
       title: '민국이 수학·학습 로드맵',
       sub: '2026.12 ~ 2027.12 · 초1 → 초2 (사공방 기본 + 기타)',
-      thumb: 'assets/edu/minguk-roadmap-thumb.jpg', src: 'assets/edu/minguk-roadmap.png', ratio: '760 / 537' },
+      thumb: 'assets/edu/minguk-roadmap-thumb.jpg', src: 'assets/edu/minguk-roadmap.png', ratio: '760 / 503' },
     { id: 'rm-ijoon', icon: '👶',
       title: '이준이 사공방 로드맵',
       sub: '2021년생 · 5세 → 7세 · 교구·소리노출 중심',
@@ -255,23 +255,6 @@ window.RESOURCES = {
         { k: '📖 국어', v: '자이스토리 + 국어책 소리내어 읽기' },
         { k: '🔢 수학', v: '기응 숙제 (이제 연산 좀 하다가 3-1 개념 늘리기)' },
         { k: '🔤 영어', v: 'ORT 읽기' }
-      ] },
-    { id: 'mm-minguk', icon: '📌', title: '민국이 루틴 (초1)',
-      sub: '비서실 👦 민국 교육 탭',
-      rows: [
-        { k: '🏃 운동', v: '태권도 주3 · 수영 주2 · 하키 주1 · 방과후 축구 주1 · 체스' },
-        { k: '📐 수학', v: '기응2-2 마무리 → 최상위S 1-2 · 만점왕 3-1 · 만점왕연산 2-1 (3권 병렬)' },
-        { k: '📖 영어·국어', v: 'ORT 책 읽기 · 국어 문제집 · 독서' },
-        { k: '🎨 예체능', v: '자라다 미술학원 · 음악 시작 전' }
-      ] },
-    { id: 'mm-minguk-week', icon: '🗓️', title: '민국이 요일 시간표',
-      sub: '2026-12 기준',
-      rows: [
-        { k: '하키', v: '주중 18시 · 일요일 10시' },
-        { k: '태권도', v: '화 · 목' },
-        { k: '수학 방문수업', v: '수요일 · 토 14시' },
-        { k: '영어 · 체스', v: '목요일' },
-        { k: '수영', v: '토 10:30 · 11:30' }
       ] },
     { id: 'mm-ijoon', icon: '📌', title: '이준이 기본 방향 (2021년생 · 5세)',
       sub: '비서실 👶 이준 교육 탭',

@@ -106,9 +106,10 @@ with sync_playwright() as p:
     pg.screenshot(path=SHOT)
     pg.screenshot(path=SHOT.replace('.png', '-full.png'), full_page=True)
 
-    # 기존 메모도 그대로
+    # 2026-12-04 사용자 지적 후 — 임의로 적어 둔 옛 루틴·요일 시간표 메모는 없어야 한다
     memos = pg.eval_on_selector_all('.rblock.memo h3', 'els => els.map(e => e.textContent.trim())')
-    check('기존 루틴·시간표 메모 유지', any('민국이 루틴 (초1)' in m for m in memos) and any('요일 시간표' in m for m in memos), str(memos))
+    check('옛 루틴 메모(민국이 루틴 (초1)) 없음', not any('민국이 루틴 (초1)' in m for m in memos), str(memos))
+    check('옛 요일 시간표 메모 없음', not any('요일 시간표' in m for m in memos), str(memos))
     imgs = pg.eval_on_selector_all('.rimg', 'e => e.length')
     check('로드맵 표 이미지 1장', imgs == 1, str(imgs))
 

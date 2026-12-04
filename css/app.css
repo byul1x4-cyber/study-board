@@ -363,6 +363,12 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
   flex:0 0 auto;font-size:10.5px;font-weight:850;color:#2F6A3E;background:#E8F2E2;
   border:1px solid #CCE2C3;border-radius:999px;padding:3px 7px;white-space:nowrap;
 }
+/* 📌 고정한 글 — 목록 맨 앞에 고정 */
+.rentry.pinned{background:#FFFCF0;border-color:#EAD9A6}
+.repin{
+  flex:0 0 auto;font-size:10.5px;font-weight:850;color:#7A5405;background:#FCF0C8;
+  border:1px solid #EBD68E;border-radius:999px;padding:3px 7px;white-space:nowrap;
+}
 .rechev{flex:0 0 auto;font-size:18px;font-weight:800;color:#C8B79C;line-height:1}
 .rfoot{font-size:10.5px;font-weight:650;color:#A89076;margin:10px 2px 0;text-align:center}
 
@@ -617,3 +623,8 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
 .fld .req{font-style:normal;font-size:10px;font-weight:850;color:#A24A3A;background:#FBEEE9;border-radius:5px;padding:1px 5px;margin-left:3px}
 .seg.st.st3 button{font-size:11px;padding:11px 2px;letter-spacing:-.03em;white-space:nowrap}
 .sheet-foot .btn.ghost{font-size:13px}
+
+/* ---------- iOS Safari 자동 확대(zoom-in) 방지 — 입력창 글자는 항상 16px 이상 (2026-12-04) ---------- */
+input, textarea, select{font-size:16px !important}
+.res-search input{font-size:16px !important}
+.fld input, .fld textarea, .fld select{font-size:16px !important}

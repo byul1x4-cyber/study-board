@@ -243,9 +243,9 @@
       { id: 'lib-math', cats: ['subject', 'roadmap'], icon: '🔢', title: '사공방 + @ynkkang 수학 로드맵',
         sub: '사공방 기본 + 민국 3권 병렬 계획', kind: 'lib', ref: 'l-math' },
       { id: 'kid-minguk', cats: ['roadmap'], icon: '👦', title: '민국 사공방 로드맵 표 · 루틴',
-        sub: '매일 루틴 + 이미지 표 + 주간 루틴 메모', kind: 'kid', imgs: ['rm-minguk'], memos: ['mm-minguk-daily', 'mm-minguk', 'mm-minguk-week'] },
+        sub: '매일 루틴 + 이미지 표', kind: 'kid', pin: true, imgs: ['rm-minguk'], memos: ['mm-minguk-daily'] },
       { id: 'kid-ijoon', cats: ['roadmap'], icon: '👶', title: '이준 사공방 로드맵 표 · 루틴',
-        sub: '이미지 표 + 5세 방향', kind: 'kid', imgs: ['rm-ijoon'], memos: ['mm-ijoon'] },
+        sub: '이미지 표 + 5세 방향', kind: 'kid', pin: true, imgs: ['rm-ijoon'], memos: ['mm-ijoon'] },
       { id: 'ynkkang', cats: ['roadmap'], icon: '📊', title: '@ynkkang 수학 로드맵 최신판 (12/4)',
         sub: '1호·2호 최신 표 3장 + 핵심 원칙', kind: 'kid', imgs: ['rm-yk2a', 'rm-yk2b', 'rm-yk1'], memos: ['mm-ynkkang'] },
       { id: 'workbooks', cats: ['roadmap'], icon: '📋', title: '전과목 문제집 총정리 표',
@@ -275,6 +275,32 @@
     });
     return list;
   }
+  /* 기본 글의 텍스트 블록을 편집용 글자로 — 편집 시트 '본문'에 미리 채운다 (2026-12-04) */
+  function blockText(b) {
+    if (!b) return '';
+    var lines = [((b.icon ? b.icon + ' ' : '') + (b.title || '')).trim()];
+    (b.rows || []).forEach(function (r) { lines.push(r.k + ': ' + r.v); });
+    (b.links || []).forEach(function (l) { lines.push('🔗 ' + l.label + ' ' + l.url); });
+    return lines.join('\n');
+  }
+  function entrySeedText(e) {
+    if (!e) return '';
+    var base = null;
+    baseEntries().forEach(function (x) { if (x.id === e.id) base = x; });
+    base = base || e;
+    var parts = [];
+    if (base.kind === 'kid') {
+      (base.memos || []).forEach(function (id) {
+        var m = resMemo(id);
+        if (m) parts.push(blockText(m));
+      });
+    } else if (base.kind === 'lib') {
+      var b = resBlock(base.ref);
+      if (b) parts.push(blockText(b));
+    }
+    return parts.join('\n\n');
+  }
+
   function resEntryHay(e, q) {
     if (!q) return true;
     var txt = [e.title, e.sub].join(' ');
@@ -330,6 +356,8 @@
       if (ui.res !== 'all' && e.cats.indexOf(ui.res) < 0) return false;
       return resEntryHay(e, q);
     });
+    /* 📌 고정한 글(민국·이준 로드맵 표 · 루틴)은 어느 탭에서든 맨 앞 1·2번째 */
+    list = list.filter(function (e) { return e.pin; }).concat(list.filter(function (e) { return !e.pin; }));
     if (!list.length) {
       return '<div class="empty">‘' + esc(ui.q) + '’ 검색 결과가 없어요.<br>다른 낱말로 찾아보세요.</div>';
     }
@@ -337,9 +365,10 @@
     if (q) h += '<p class="rhit">‘' + esc(ui.q) + '’ — ' + list.length + '곳에서 찾았어요</p>';
     h += '<div class="rlist">';
     list.forEach(function (e) {
-      h += '<button type="button" class="rentry" data-resopen="' + esc(e.id) + '">' +
+      h += '<button type="button" class="rentry' + (e.pin ? ' pinned' : '') + '" data-resopen="' + esc(e.id) + '">' +
         '<span class="reicon">' + e.icon + '</span>' +
         '<span class="retext"><b>' + esc(e.title) + '</b><em>' + esc(e.sub) + '</em></span>' +
+        (e.pin ? '<span class="repin">📌 고정</span>' : '') +
         (e.badge ? '<span class="rebadge">' + esc(e.badge) + '</span>' : '') +
         '<span class="rechev">›</span></button>';
     });
@@ -365,14 +394,19 @@
     /* 내가 쓴 글 본문 / 기본 글에 덧붙인 메모 */
     if (e.kind === 'post') {
       if (e.body) h += bodyBlockHtml(e.body, '');
-    } else if (e.body) {
+    } else if (e.body && e.kind !== 'kid' && e.kind !== 'lib') {
       h += bodyBlockHtml(e.body, '✏️ 내가 적은 메모');
     }
 
     if (e.kind === 'books') h += resBooksDetail(q);
     if (e.kind === 'lib') {
-      var b = resBlock(e.ref);
-      if (b) h += resBlockHtml(b);
+      if (e.body) {
+        /* 사용자가 고친 본문 — 이미지 표는 그대로 두고 글만 바꾼다 */
+        h += bodyBlockHtml(e.body, '✏️ 내가 고친 본문');
+      } else {
+        var b = resBlock(e.ref);
+        if (b) h += resBlockHtml(b);
+      }
       if (e.imgs && e.imgs.length) h += '<div class="rgrid">' + e.imgs.map(resImgHtml).join('') + '</div>';
     }
     if (e.kind === 'method') {
@@ -380,13 +414,18 @@
       if (mth) h += resMethodHtml(mth);
     }
     if (e.kind === 'kid') {
-      /* 매일 루틴(top: true)은 표 이미지보다 위 — 폰에서 열면 제일 먼저 보이게 */
-      (e.memos || []).forEach(function (id) {
-        var m = resMemo(id);
-        if (m && m.top) h += resBlockHtml(m, true);
-      });
+      /* 사용자가 고친 본문이 있으면 글 카드 대신 그 본문 — 이미지 표는 그대로 */
+      if (e.body) {
+        h += bodyBlockHtml(e.body, '✏️ 내가 고친 본문');
+      } else {
+        /* 매일 루틴(top: true)은 표 이미지보다 위 — 폰에서 열면 제일 먼저 보이게 */
+        (e.memos || []).forEach(function (id) {
+          var m = resMemo(id);
+          if (m && m.top) h += resBlockHtml(m, true);
+        });
+      }
       if (e.imgs && e.imgs.length) h += '<div class="rgrid big">' + e.imgs.map(resImgHtml).join('') + '</div>';
-      (e.memos || []).forEach(function (id) {
+      if (!e.body) (e.memos || []).forEach(function (id) {
         var m = resMemo(id);
         if (m && !m.top) h += resBlockHtml(m, true);
       });
@@ -690,6 +729,7 @@
      ========================================================= */
   var postEditingId = null;   /* 내가 쓴 글 id */
   var postEntryId = null;     /* 고치는 중인 글 id (기본 글 포함) */
+  var postSeed = '';          /* 기본 글의 원래 본문(미리 채운 글자) — 그대로면 덮어쓰지 않는다 */
   var POST_ICON = { subject: '🏫', roadmap: '🖼️', memo: '📝' };
 
   function openPostSheet(entryId) {
@@ -705,10 +745,12 @@
     segPick($('pCat'), (post && post.cat) || 'memo');
     $('pTitle').value = e ? e.title : '';
     $('pSub').value = e ? (e.sub || '') : '';
-    $('pBody').value = e ? (e.body || '') : '';
+    /* 기본 글은 원래 텍스트 블록을 본문에 미리 채워 — 바로 고쳐서 저장 */
+    postSeed = (e && e.kind !== 'post') ? entrySeedText(e) : '';
+    $('pBody').value = e ? (e.body || postSeed) : '';
     $('pBody').placeholder = (isNew || post)
       ? '자유롭게 적어 주세요. 줄바꿈 그대로 보여요.'
-      : '이 글 아래에 덧붙일 메모 · 비워 두면 원래 내용만 보여요';
+      : '이 글의 본문이에요. 고쳐서 저장하면 이미지 표는 그대로 두고 글만 바뀌어요. 비워 두면 원래 내용 그대로.';
     $('btnDeletePost').hidden = !post;
     $('btnResetPost').hidden = !(e && !isNew && e.kind !== 'post' && e.edited);
     postEditingId = post ? post.id : null;
@@ -720,6 +762,7 @@
     $('postSheetWrap').hidden = true;
     postEditingId = null;
     postEntryId = null;
+    postSeed = '';
   }
 
   function savePost(ev) {
@@ -754,7 +797,8 @@
       var any = false;
       if (ob && title !== (ob.title || '')) { patch.title = title; any = true; }
       if (ob && sub !== (ob.sub || '')) { patch.subtitle = sub; any = true; }
-      if (body.trim()) { patch.body = body; any = true; }
+      /* 원래 글자 그대로면 덮어쓰지 않고 원래 카드 그대로 보여 준다 */
+      if (body.trim() && body.trim() !== String(postSeed || '').trim()) { patch.body = body; any = true; }
       BoardStore.setEdit(postEntryId, any ? patch : null);
       var pid = postEntryId;
       closePostForm();
