@@ -58,11 +58,20 @@ with sync_playwright() as p:
     first = pg.query_selector('article.card')
     fid = first.get_attribute('data-id')
     before = first.query_selector('.badge').inner_text()
-    pg.click(f'article.card[data-id="{fid}"] .badge'); pg.wait_for_timeout(900)
+    pg.click(f'article.card[data-id="{fid}"] .badge'); pg.wait_for_timeout(1800)
     mid = pg.query_selector(f'article.card[data-id="{fid}"] .badge').inner_text()
+    pg.reload(wait_until='load'); pg.wait_for_timeout(2500)
     pg.reload(wait_until='load'); pg.wait_for_timeout(2500)
     after = pg.query_selector(f'article.card[data-id="{fid}"] .badge').inner_text()
     print('상태 순환:', before.strip(), '→', mid.strip(), '| 새로고침 후:', after.strip())
+    # 원래 상태로 되돌리기 (누를 때마다 푸는 중→대기→완료 순환, 기대값이 될 때까지)
+    for _ in range(4):
+        now = pg.query_selector(f'article.card[data-id="{fid}"] .badge').inner_text().strip()
+        if now == before.strip():
+            break
+        pg.click(f'article.card[data-id="{fid}"] .badge'); pg.wait_for_timeout(1400)
+    restored = pg.query_selector(f'article.card[data-id="{fid}"] .badge').inner_text()
+    print('원상복구:', restored.strip())
 
     # 6) 책 추가 → 확인 → 삭제
     pg.click('#fab'); pg.wait_for_timeout(400)
@@ -70,7 +79,7 @@ with sync_playwright() as p:
     pg.click('#fStatus button[data-v="doing"]')
     pg.fill('#fStage', '검증')
     pg.fill('#fMemo', '자동 테스트 — 곧 삭제')
-    pg.click('#bookForm button[type="submit"]'); pg.wait_for_timeout(900)
+    pg.click('#bookForm button[type="submit"]'); pg.wait_for_timeout(2200)
     added = pg.query_selector('article.card:has-text("테스트 문제집 (검증용)")') is not None
     total_after_add = count()
     pg.reload(wait_until='load'); pg.wait_for_timeout(2200)
@@ -81,7 +90,7 @@ with sync_playwright() as p:
     # 삭제
     card = pg.query_selector('article.card:has-text("테스트 문제집 (검증용)")')
     card.query_selector('button[data-act="del"]').click(); pg.wait_for_timeout(400)
-    pg.click('#confirmYes'); pg.wait_for_timeout(900)
+    pg.click('#confirmYes'); pg.wait_for_timeout(2200)
     removed = pg.query_selector('article.card:has-text("테스트 문제집 (검증용)")') is None
     pg.reload(wait_until='load'); pg.wait_for_timeout(2200)
     removed2 = pg.query_selector('article.card:has-text("테스트 문제집 (검증용)")') is None

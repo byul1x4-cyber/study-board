@@ -55,7 +55,7 @@ window.BoardStore = (function () {
         try { nextDb = fs.initializeFirestore(app, { experimentalForceLongPolling: true }); }
         catch (e) { nextDb = fs.getFirestore(app); }
         var ref = fs.doc(nextDb, COLLECTION, DOC_ID);
-        db = nextDb; docRef = ref; fsSet = fs;
+        db = nextDb; docRef = ref; fsSet = fs.setDoc;
 
         return fs.getDoc(ref).then(function (snap) {
           if (snap.exists() && snap.data() && snap.data().state && Array.isArray(snap.data().state.books)) {

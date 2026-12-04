@@ -8,7 +8,7 @@
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{background:var(--paper);color:var(--ink)}
 body{
-  font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;
+  font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR','Apple Color Emoji','Noto Color Emoji',sans-serif;
   -webkit-font-smoothing:antialiased;
   padding-bottom:84px;
 }
@@ -203,7 +203,7 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
   position:fixed;left:50%;transform:translateX(-50%);bottom:8px;z-index:20;
   font-size:10.5px;font-weight:750;color:#8A715A;background:rgba(251,246,236,.92);
   padding:3px 10px;border-radius:999px;border:1px solid var(--line);white-space:nowrap;
-  max-width:94vw;overflow:hidden;text-overflow:ellipsis;
+  max-width:94vw;overflow:hidden;text-overflow:ellipsis;pointer-events:none;opacity:.92;
 }
 .syncbar.warn{color:#A24A3A;border-color:#EBD3CB;background:#FFF3EF}
 .syncbar.off{display:none}
