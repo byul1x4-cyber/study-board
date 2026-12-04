@@ -222,6 +222,20 @@
       });
       html += '</ol></div>';
     });
+    /* 접이식 로드맵 표 (사월이네 기본 뼈대 + 곁다리) */
+    html += '<details class="roadmap"><summary>🗺️ 로드맵 표로 보기</summary>';
+    kids.forEach(function (k) {
+      var rm = (window.ROADMAP && window.ROADMAP[k]) || null;
+      if (!rm) return;
+      html += '<h3>' + rm.name + ' <small>' + esc(rm.tag) + '</small></h3>';
+      html += '<table class="rmtable"><tbody>';
+      rm.rows.forEach(function (r) {
+        html += '<tr><th>' + esc(r.subject) + '</th><td>' + esc(r.base) +
+          (r.side ? '<span class="rmside">곁다리 · ' + esc(r.side) + '</span>' : '') + '</td></tr>';
+      });
+      html += '</tbody></table>';
+    });
+    html += '</details>';
     html += '<p class="tl-note">2026.12 로드맵 기준 · 아이 진도·속도에 따라 순서와 시점은 조정돼요.</p>';
     main.innerHTML = html;
   }
