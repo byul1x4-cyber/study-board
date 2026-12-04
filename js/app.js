@@ -105,6 +105,7 @@
     return '<button data-subject="' + v + '" class="' + (on ? 'on' : '') + '">' + label + '</button>';
   }
   function cardHtml(b) {
+    var s = STAT[b.status] || STAT.waiting;
     var sj = SUBJ[b.subject] || SUBJ.etc;
     var meta = [];
     meta.push(sj.icon + ' ' + sj.label);
@@ -114,27 +115,22 @@
       '<article class="card ' + esc(b.status) + '" data-id="' + esc(b.id) + '">' +
         '<div class="card-top">' +
           '<h3>' + esc(b.title) + '</h3>' +
+          '<button class="badge ' + esc(b.status) + '" data-act="cycle" data-id="' + esc(b.id) + '" ' +
+            'aria-label="상태 바꾸기 — 누를 때마다 하는 중, 책장 대기, 완료 순서로 바뀝니다" ' +
+            'title="누르면 상태가 바뀌어요">' + s.icon + ' ' + s.label + '</button>' +
         '</div>' +
-        '<p class="meta">' + meta.filter(Boolean).map(function (m) { return '<span>' + esc(m) + '</span>'; }).join('') + '</p>' +
+        '<div class="card-sub">' +
+          '<p class="meta">' + meta.filter(Boolean).map(function (m) { return '<span>' + esc(m) + '</span>'; }).join('') + '</p>' +
+          '<div class="card-acts">' +
+            '<button data-act="edit" data-id="' + esc(b.id) + '" aria-label="' + esc(b.title) + ' 수정" title="수정">✏️</button>' +
+            '<button data-act="del" data-id="' + esc(b.id) + '" class="del" aria-label="' + esc(b.title) + ' 삭제" title="삭제">🗑️</button>' +
+          '</div>' +
+        '</div>' +
         (b.memo ? '<p class="memo">' + esc(b.memo) + '</p>' : '') +
-        statusSeg(b) +
-        '<div class="card-foot">' +
-          '<button data-act="edit" data-id="' + esc(b.id) + '">✏️ 수정</button>' +
-          '<button data-act="del" data-id="' + esc(b.id) + '" class="del">🗑️ 삭제</button>' +
-        '</div>' +
       '</article>';
   }
-  /* 카드 안 3단 상태 버튼 — 한 번 누르면 바로 저장 */
-  function statusSeg(b) {
-    var h = '<div class="stseg" role="group" aria-label="상태 바꾸기">';
-    ['doing', 'waiting', 'done'].forEach(function (k) {
-      var on = b.status === k;
-      h += '<button data-act="set" data-id="' + esc(b.id) + '" data-setstatus="' + k + '" ' +
-        'class="' + k + (on ? ' on' : '') + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
-        STAT[k].icon + ' ' + STAT[k].label + '</button>';
-    });
-    return h + '</div>';
-  }
+  /* 카드 안 상태 배지 — 누를 때마다 하는 중 → 책장 대기 → 완료 → 하는 중 */
+  var CYCLE = { doing: 'waiting', waiting: 'done', done: 'doing' };
 
   /* ---------- 📖 교육자료 탭 ---------- */
   function nrm(s) { if (!s) return ''; try { return String(s).toLowerCase().replace(/\s+/g, ''); } catch (e) { return ''; } }
@@ -1258,6 +1254,11 @@
     }
     if (t.dataset.subject) { ui.subject = t.dataset.subject; render(); return; }
     if (t.dataset.status) { ui.status = t.dataset.status; render(); return; }
+    if (t.dataset.act === 'cycle') {
+      var cb = findBook(t.dataset.id);
+      if (cb) setStatus(cb.id, CYCLE[cb.status] || 'doing');
+      return;
+    }
     if (t.dataset.act === 'set') { setStatus(t.dataset.id, t.dataset.setstatus); return; }
     if (t.dataset.act === 'edit') { openSheet(t.dataset.id); return; }
     if (t.dataset.act === 'del') { askDelete(t.dataset.id); return; }
