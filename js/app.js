@@ -386,6 +386,7 @@
   }
 
   /* ---------- 동기화 표시 ---------- */
+  var syncTimer = null;
   function syncText() {
     var el = $('syncbar');
     if (BoardStore.mode === 'firebase') {
@@ -394,6 +395,11 @@
     } else {
       el.className = 'syncbar warn';
       el.textContent = '📱 이 기기에만 저장 중 (연결되면 자동으로 올라가요)';
+    }
+    /* 4초 뒤에는 화면을 가리지 않게 숨긴다 (연결이 끊긴 경고는 계속 남김) */
+    clearTimeout(syncTimer);
+    if (BoardStore.mode === 'firebase') {
+      syncTimer = setTimeout(function () { el.className = 'syncbar off'; }, 4000);
     }
   }
 
