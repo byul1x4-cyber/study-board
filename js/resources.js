@@ -375,6 +375,41 @@ window.RESOURCES = {
         { label: '▶️ 최태성 초등TV', url: 'https://www.youtube.com/@최태성초등TV' },
         { label: '▶️ 설쌤TV', url: 'https://www.youtube.com/@seolssaemTV' }
       ]
+    },
+    {
+      id: 'ebs-elementary-guide',
+      icon: '📺',
+      tag: '공부법 · EBS',
+      cats: ['method'],
+      title: '민국이 EBS 초등 무료 강의 추천',
+      sub: '만점왕 3-1 · 역사가 술술 · 어휘랑 · 겨울방학생활 (전부 무료)',
+      headline: 'EBS 초등사이트(primary.ebs.co.kr)에서 로그인 후 ‘나의 학습방’에 담아 무료로 듣는 민국이 맞춤 루틴이에요.',
+      checked: '2026-12-05 · EBS 초등사이트 강좌 페이지에서 만점왕 수학 3-1(박용준 · 51강) · 역사가 술술(76강 · 교재 없음) 확인',
+      sections: [
+        {
+          id: 'ebs-core',
+          title: '지금 민국이 루틴에 바로 붙이는 2가지',
+          sub: '핵심',
+          body: '### 만점왕 수학 3-1 — 박용준 선생님 · 51강\n- 민국이가 3-1 개념을 늘릴 때, 엄마가 일일이 설명하다 시간을 뺏기지 않게 해요.\n- **20분짜리 개념 강의를 먼저 보고**, 그다음에 문제를 풀어요.\n- 막히는 단원은 **EBSMath 3-1** 짧은 영상도 같이 보면 좋아요.\n\n### 역사가 술술 — 76강 · 교재 없음\n- 초1~6학년 입문용 한국사 강좌예요.\n- 쉬는 시간에 **하루 1편씩** 편하게 틀어두면 좋아요.\n- 한능검 입문 1단계와 이어져요.'
+        },
+        {
+          id: 'ebs-more',
+          title: '선택해서 곁들이기 좋은 강좌',
+          sub: '어휘 · 한자 · 방학생활',
+          body: '### 어휘 · 한자\n- 『어휘랑! 교과서 한자어를 찾아라!』\n- 애니메이션 『스쿨랜드 - 한자왕국 · 사자성어』\n- 『어휘가 문해력이다 초등 1~2학년』\n\n### 겨울방학생활 — 1·2학년 공통 · 10강\n- 2022 개정 교육과정을 반영했어요.\n- 국어·수학·창의체험을 **하루 1강씩** 가볍게 → 방학 루틴 잡기에 좋아요.'
+        },
+        {
+          id: 'ebs-howto',
+          title: '이용 팁',
+          sub: '로그인 → 학습신청',
+          body: '### 담아 두면 진도가 남아요\n- primary.ebs.co.kr 로그인 → 강좌 선택 → **학습신청**을 누르면 ‘나의 학습방’에 담겨요.\n- 나의 학습방에서 어디까지 봤는지 진도를 체크할 수 있어요.\n\n### 돈은 안 들어요\n- **EBS 초등은 전 강좌 무료**예요.\n- 유료 심화 사이트인 **EBS 초등온**과는 다른 곳이에요.'
+        }
+      ],
+      links: [
+        { label: '📺 EBS 초등사이트 홈', url: 'https://primary.ebs.co.kr/main/primary' },
+        { label: '🔢 2022개정 만점왕 수학 3-1 (51강)', url: 'https://primary.ebs.co.kr/course/view?courseId=100006149' },
+        { label: '🏛️ 역사가 술술 (76강)', url: 'https://primary.ebs.co.kr/pleasure/course/view?courseId=10202560' }
+      ]
     }
   ],
 };
