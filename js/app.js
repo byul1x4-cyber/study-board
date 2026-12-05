@@ -18,7 +18,7 @@
     done:    { label: '완료', icon: '✅' }
   };
   var TRACK = { base: '사공방 기본', side: '사공방 기타' };
-  var RES = window.RESOURCES || { categories: [], library: [], roadmaps: [], memos: [], methods: [] };
+  var RES = window.RESOURCES || { categories: [], library: [], roadmaps: [], memos: [], methods: [], notes: [] };
   var RES_STATE = { '': { label: '미체크', icon: '' }, own: { label: '📚 보유', icon: '📚' }, done: { label: '✅ 완료', icon: '✅' } };
 
   var ui = { view: 'books', kid: 'minguk', subject: 'all', status: 'all', res: 'all', q: '', resMode: false };
@@ -193,6 +193,7 @@
   function resMemo(id) { return resFind(RES.memos, id); }
   function resMap(id) { return resFind(RES.roadmaps, id); }
   function resMethod(id) { return resFind(RES.methods, id); }
+  function resNote(id) { return resFind(RES.notes, id); }
   function resCounts() {
     var rc = resChecks();
     var all = { total: 0, own: 0, done: 0 };
@@ -251,6 +252,19 @@
       { id: 'workbooks', cats: ['roadmap'], icon: '📋', title: '전과목 문제집 총정리 표',
         sub: '수학·영어·국어 × 유아·초1~2·초3+', kind: 'kid', imgs: ['rm-workbooks'] }
     ];
+    /* resources.js 의 notes 배열 — 글 한 편이 그대로 목록에 붙는다 (2026-12-05)
+       사회·한국사 라인업 바로 밑에 놓는다 */
+    var noteEntries = (RES.notes || []).map(function (n) {
+      return {
+        id: n.id, cats: n.cats || ['method'], icon: n.icon || '📝', tag: n.tag || '',
+        title: n.title || '(제목 없음)', sub: n.sub || '', kind: 'note', ref: n.id
+      };
+    });
+    if (noteEntries.length) {
+      var at = -1;
+      list.forEach(function (x, i) { if (x.id === 'lib-society') at = i; });
+      list.splice.apply(list, [at + 1, 0].concat(noteEntries));
+    }
     custPosts().forEach(function (p) {
       list.push({
         id: p.id, cats: [p.cat || 'memo'], icon: p.icon || '📝',
@@ -311,6 +325,14 @@
     if (e.kind === 'lib') {
       var b = resBlock(e.ref);
       if (b) txt += ' ' + [b.title, b.sub || '', (b.rows || []).map(function (r) { return r.k + ' ' + r.v; }).join(' ')].join(' ');
+    }
+    if (e.kind === 'note') {
+      var nt = resNote(e.ref);
+      if (nt) {
+        txt += ' ' + [nt.title, nt.sub || '', nt.tag || '', nt.headline || ''].join(' ');
+        (nt.sections || []).forEach(function (s) { txt += ' ' + (s.title || '') + ' ' + (s.sub || '') + ' ' + (s.body || ''); });
+        (nt.links || []).forEach(function (l) { txt += ' ' + l.label; });
+      }
     }
     if (e.kind === 'method') {
       var mm = resMethod(e.ref);
@@ -500,6 +522,10 @@
       var mth = resMethod(e.ref);
       if (mth) h += resMethodHtml(mth);
     }
+    if (e.kind === 'note') {
+      var nt = resNote(e.ref);
+      if (nt) h += resNoteHtml(nt);
+    }
     if (e.kind === 'kid') {
       var schedKid = SCHED_KID[e.id] || null;
       /* 1) 🗓️ 주간 시간표 → 2) ☀️ 매일 루틴(또는 📌 기본 방향) → 3) 📊 로드맵 표 */
@@ -671,6 +697,77 @@
           '</article>';
       });
     }
+    return h;
+  }
+
+  /* ---------- 📝 교육자료 글 (resources.js notes) ----------
+     본문 규칙: '### ' 소제목 · '- ' 목록 · '| ' 표 · '**굵게**' 인라인 */
+  function nIn(t) {
+    return esc(t).replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>');
+  }
+  function nTableHtml(rows) {
+    if (!rows.length) return '';
+    var head = rows[0], body = rows.slice(1);
+    var h = '<div class="ntablewrap"><table class="ntable"><thead><tr>';
+    head.forEach(function (c) { h += '<th>' + nIn(c) + '</th>'; });
+    h += '</tr></thead><tbody>';
+    body.forEach(function (r) {
+      h += '<tr>';
+      r.forEach(function (c) { h += '<td>' + nIn(c) + '</td>'; });
+      h += '</tr>';
+    });
+    return h + '</tbody></table></div>';
+  }
+  function nBodyHtml(body) {
+    var lines = String(body || '').split('\n');
+    var h = '', list = [], table = [];
+    function flushList() {
+      if (!list.length) return;
+      h += '<ul class="nlist">' + list.map(function (x) { return '<li>' + nIn(x) + '</li>'; }).join('') + '</ul>';
+      list = [];
+    }
+    function flushTable() {
+      if (!table.length) return;
+      var rows = table.map(function (ln) {
+        return ln.replace(/^\|/, '').replace(/\|\s*$/, '').split('|').map(function (c) { return c.trim(); });
+      });
+      h += nTableHtml(rows);
+      table = [];
+    }
+    lines.forEach(function (raw) {
+      var line = raw.replace(/\s+$/, '');
+      var t = line.trim();
+      if (!t) { flushList(); flushTable(); return; }
+      if (t.charAt(0) === '|') { flushList(); table.push(t); return; }
+      flushTable();
+      var m = t.match(/^#{2,3}\s+(.+)$/);
+      if (m) { flushList(); h += '<p class="nh3">' + nIn(m[1]) + '</p>'; return; }
+      var b = t.match(/^[-·•]\s+(.+)$/);
+      if (b) { list.push(b[1]); return; }
+      flushList();
+      h += '<p class="npar">' + nIn(t) + '</p>';
+    });
+    flushList();
+    flushTable();
+    return h;
+  }
+  function resNoteHtml(n) {
+    var h = '';
+    if (n.tag) h += '<div class="ntags"><span class="ntag">' + esc(n.tag) + '</span></div>';
+    if (n.headline) h += '<section class="nhead"><p>' + nIn(n.headline) + '</p></section>';
+    (n.sections || []).forEach(function (s) {
+      h += '<article class="rblock memo nsec" id="' + esc(s.id) + '">' +
+        '<header><h3>' + esc(s.title) + '</h3>' +
+        (s.sub ? '<span>' + esc(s.sub) + '</span>' : '') + '</header>' +
+        '<div class="nbody">' + nBodyHtml(s.body) + '</div>' +
+        '</article>';
+    });
+    if (n.links && n.links.length) {
+      h += '<section class="rblock nlinks"><header><h3>🔗 바로 열기</h3></header><div class="rlinks">';
+      n.links.forEach(function (l) { h += '<a href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.label) + ' ↗</a>'; });
+      h += '</div></section>';
+    }
+    if (n.checked) h += '<p class="ncheck">' + esc(n.checked) + '</p>';
     return h;
   }
 

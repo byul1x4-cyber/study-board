@@ -728,3 +728,23 @@ input, textarea, select{font-size:16px !important}
   background:#fff;border:1px solid #BFD8B6;border-radius:999px;padding:5px 10px;
 }
 .rblock.memo.daily header.withedit{padding-right:60px}
+
+/* ===== 📝 교육자료 글 (resources.js notes — 한능검·한국사 입문) ===== */
+.ntags{display:flex;gap:6px;margin:0 2px 8px}
+.ntag{font-size:10.5px;font-weight:850;color:#6B4620;background:#FFF3DC;border:1px solid #EFDCB4;border-radius:999px;padding:3px 9px}
+.nhead{background:#FFF7E3;border:1px solid #F0E1C4;border-radius:12px;padding:10px 12px;margin:0 0 12px}
+.nhead p{font-size:12.5px;font-weight:800;color:#6B4620;line-height:1.5;word-break:keep-all}
+.nsec{margin-bottom:10px}
+.nsec .nbody{display:flex;flex-direction:column;gap:8px}
+.nbody .npar{font-size:12.5px;font-weight:650;color:#4A3418;line-height:1.62;word-break:keep-all}
+.nbody .nh3{font-size:12.5px;font-weight:850;color:#33261A;margin-top:3px;letter-spacing:-.01em}
+.nlist{list-style:none;display:flex;flex-direction:column;gap:5px;margin:0}
+.nlist li{position:relative;padding-left:12px;font-size:12.5px;font-weight:650;color:#4A3418;line-height:1.55;word-break:keep-all}
+.nlist li:before{content:'·';position:absolute;left:2px;top:-1px;color:#B08A5E;font-weight:900}
+.ntablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #F0E1C4;border-radius:10px;background:#FFFDF4}
+.ntable{border-collapse:collapse;width:100%;font-size:11.5px;min-width:288px}
+.ntable th,.ntable td{padding:7px 8px;text-align:left;border-bottom:1px solid #F4EAD8;white-space:nowrap;font-weight:650;color:#4A3418}
+.ntable th{background:#FCF1D8;font-weight:850;color:#6B4A08;font-size:11px}
+.ntable tr:last-child td{border-bottom:0}
+.nlinks .rlinks{margin-top:0}
+.ncheck{font-size:10.5px;font-weight:700;color:#A89076;margin:10px 2px 0;line-height:1.5}
