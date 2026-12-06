@@ -1275,6 +1275,8 @@
     else if (ui.view === 'resources') renderResources();
     else renderTimeline();
     $('fab').hidden = ui.view !== 'books';
+    /* 태블릿 넓은 화면에서 화면별 배치를 잡을 수 있게 표시 (2026-12-06 v15) */
+    if (main) main.setAttribute('data-view', ui.view);
     var vt = $('viewTabs').querySelectorAll('button');
     for (var i = 0; i < vt.length; i++) vt[i].classList.toggle('on', vt[i].dataset.view === ui.view);
     var kt = $('kidTabs').querySelectorAll('button');
