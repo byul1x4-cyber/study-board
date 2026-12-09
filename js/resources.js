@@ -4,7 +4,7 @@
    B. 사월이네공부방 과목별 정리 (2026-12-04 조사본)
    ========================================================= */
 window.RESOURCES = {
-  updated: '2026-12-07',
+  updated: '2026-12-09',
 
   /* ---------- A. 엄마표 전집·교재·보드게임 풀 리스트 ---------- */
   categories: [
@@ -498,6 +498,63 @@ window.RESOURCES = {
         { label: "🧵 답글 원문 (@happyist78)", url: "https://www.threads.com/@happyist78/post/DgrAhjxE6w2" },
         { label: "🧵 질문 원문 (@kimlala_mind)", url: "https://www.threads.com/@kimlala_mind/post/DgonQKko75-" },
         { label: "🔗 보낸 공유 링크", url: "https://www.threads.com/share/BAbEiIuwR9" }
+      ]
+    },
+    {
+      id: 'note-hyorin-papa',
+      icon: '📚',
+      tag: '교육자료 · 효린파파',
+      cats: ['method', 'books'],
+      title: '효린파파 스레드 교육 글 통합 정리 (2026년 9~12월 · 31편)',
+      sub: '무료 자료 9곳 · 영어책 목록 6개 · 공부로 덜 싸우는 말 · 초등에서 남길 힘 5 · 엄마 마음',
+      headline: '"어떤 책을 줄까 · 어떤 말을 할까 · 어디서 자료를 받을까"의 답을 한 장에 모았어요. 9~10월 15편 + 11~12월 16편을 직접 읽고 정리했어요.',
+      checked: '2026-12-09 · threads.com/@hyorin_papa2 게시물 원본 이미지 직접 확인(정독 31편) · 정리본 work/hyorin_papa_summary_full.md',
+      sections: [
+        {
+          id: 'hp-free',
+          title: '1) 돈 안 드는 자료 9곳',
+          sub: '사이트 → 들어가는 길 → 얻는 것',
+          body: '### 가입 없이 바로\n- **Book Dash** — bookdash.org → Read Free books : 영어 그림책 200권+, PDF·출력·오디오\n- **EBS e 펀리딩** — EBS 접속 → 상단 \'펀리딩\' : 난이도별 그림책·리더스·챕터북 수백~수천 권\n- **Ready to Read Phonics Plus** — 검색 → Decodable book series : 뉴질랜드 파닉스 단계별 책·오디오·게임\n- **Reading Universe** — readinguniverse.org → COLLECTIONS → Read Sheets : 파닉스 규칙 17개 학습지·교사용 해설\n- **초등어휘사전 1600** — 전북교육청 → 검색 \'초등어휘사전\' : 초3~6 학기별 어휘 400개씩 1,600개\n- **생각이 깊어지는 글쓰기** — 인천교육청 → 교육 → 교육과정정보센터 → 초등교육과정 → 503번 : 1~6학년 글쓰기 교재·지도서 각 9종\n- **서울 핸디 엘리** — onlib.kr → 평가 → 서·논술형 평가 : 초3~6 문항정보·채점기준·예시답안\n\n### 가입이 필요\n- **국가초학력지원포털** — 로그인 → 학습지원 → 학교/과목/학년 : 국영수과사 전학년 단원별 학습지 PDF\n- **EBS AI이솦** — ebsai.co.kr : ChatGPT·제미나이·클로드 등 무료(하루 4만 토큰) + AI 강좌\n\n### 쓸 때 팁\n- 글쓰기 교재(인천)는 "좀 더 자세히 써 봐"에서 멈추기 쉬운 집 지도에 바로 쓸 수 있어요. 3~4학년 \'조사·보고하는 글\'에 완성 예시글이 들어 있어요.\n- 서·논술형 평가(서울)는 채점 포인트를 미리 볼 수 있어 시험 대비에 좋아요. 저작권은 교육청·선생님들께 있어요.'
+        },
+        {
+          id: 'hp-books',
+          title: '2) 영어책 목록 — 아이 수준별로 고르기',
+          sub: '그림책 → 챕터북 직전 → 챕터북 → 4~6점대',
+          body: '### 5~9세 그림책 7권 (or 1.4~2.3)\n- Smell My Foot · Pooh! Is That You, Bertie? · I am a Tiger · Where\'s Halmoni?/Where\'s Joon? · I Don\'t Want to Be a Frog · The Very Impatient Caterpillar · What does an Anteater Eat?\n- 방귀·유머라도 괜찮아요. 책의 재미를 먼저 알려주고 읽기량을 채우는 게 목적이에요.\n\n### 챕터북 직전 리더스 7종 (ar 2.5~3.8)\n- Read with the Peanuts Gang(2.8~3.2) · Orris and Timble(2.8~3.0) · Murray and Bun(3.6) · Henry 3종(2.7) · Didi Dodo Future Spy(3.6~3.8) · Judy Moody and Friends(2.5~3.4) · Rabbit and Bear(2.8~3.4)\n- 챕터북이 두껍게 느껴질 때 호흡을 짧게 끊어 주는 책들이에요.\n\n### 초2~4 챕터북 7종 (ar 2.8~4.6)\n- My Weird School(3.5~4.2) · Isadora Moon(4.2~4.6) · Ricky Ricotta\'s Mighty Robot(2.9~4.1) · Stick Dog(4.1~4.6) · Ready Freddy(3.1~3.4) · Popcorn Bob(2.8~3.1) · Wayside School(3.3~3.9)\n\n### 다음 책을 스스로 찾게 되는 7종 (ar 3.1~4.2)\n- Wayside School(3.3~3.9) · Hilde(3.2~3.6) · Trouble at Table 5(3.4~3.6) · The Time Warp Trio(3.5~4.2) · Dragon Masters(3.1~3.9) · My Weird School(3.5~4.4) · Chicken Squad(3.2~4.2)\n\n### 4~6점대 TOP10 2탄 (2026-09-21)\n- Captain Underpants(4.3~5.2) · The World\'s Worst(4.0~4.5) · Lottie Brooks(4.9~5.4) · Diary of a Wimpy Kid(5.2~5.8) · Wonder(4.8) · Land of Stories(5.0~6.1) · Kid Normal(6.0~6.2) · Spy School(5.2~6.1) · History Smasher(6.7~7.4) · What if?(6점대 후반~8점대)\n\n### 아이가 스스로 꺼내 읽는 7종 (ar 4.1~4.8)\n- The Homework Machine(4.8) · Chocolate Fever(4.2) · 7x9=Trouble!(4.3) · Millionaires for the Month(4.1) · The Chocolate Touch(4.7) · Wonder(4.8) · Auggie & Me(4.2~4.7)\n- Wonder는 먼저 읽고 Auggie & Me를 이어 읽으면 좋아요.'
+        },
+        {
+          id: 'hp-words',
+          title: '3) 공부로 덜 싸우는 말 — 바꿔 쓰는 표',
+          sub: '"제대로 해" 대신 다음 행동이 보이는 말',
+          body: '| 하던 말 | 이렇게 |\n| 꼼꼼히 읽어 | 문제에서 무엇을 구하는지 밑줄 그어봐 |\n| 복습 좀 해 | 책 덮고 오늘 배운 것 세 가지 말해봐 |\n| 계획 좀 세워 | 오늘 할 일 적고 뭐부터 할지 순서 정해봐 |\n| 외울 때까지 봐 | 뜻 가리고 말해본 뒤 기억 안 나는 단어만 표시해봐 |\n| 답을 자세히 써 | 네 생각 한 문장 + 그렇게 생각한 이유 한 문장 |\n| 검산해봐 | 답을 문제에 넣어보고 조건에 맞는지 확인해봐 |\n| 미루지 말고 시작해 | 지금 가장 먼저 할 행동 하나만 정해봐 |\n| 모르면 물어봐 | 여기까지 알겠는 곳과 처음 막히는 곳을 짚어봐 |\n| 배운 걸 응용해야지 | 이 문제와 아까 문제의 같은 점·달라진 점 찾아봐 |\n- 공부 시작 전: "언제 할 거야?" → "시작하기 싫지? 일단 한 문제만 해보자"\n- 틀렸을 때: "또 틀렸네" → "여기가 계속 헷갈리나 보다. 어떻게 풀었는지 같이 보자"\n- 숙제 확인: "숙제 다 했어?" → "오늘 할 일 중에 뭐가 남았어?"\n- 말을 건네기 전 한 가지만 생각: "이 말을 들으면 아이가 다음 행동을 알 수 있을까?"\n- 결론: 자기주도는 혼자 방에 들어가는 게 아니라 자기 할 일을 직접 확인하는 것에서 시작해요.'
+        },
+        {
+          id: 'hp-habit',
+          title: '4) 초등에서 남겨야 할 힘 5가지',
+          sub: '국영수보다 그 이전',
+          body: '### 다섯 가지\n- **스스로 시작하고 마치는 힘** — 학년이 올라가면 시켜서 하는 건 불가능해져요.\n- **우리말 문해력·어휘력** — 교과서가 길어지고 어려워질 때 혼자 읽고 이해하는 힘. 거의 원탑.\n- **아는 것과 모르는 것 구분하는 힘** — 책 덮고 설명하기, 막히는 곳 표시하기.\n- **틀린 뒤 다시 해보는 힘** — 틀린 이유 찾기, 다른 방법으로 풀기, 혼자 다시 풀기.\n- **배운 것을 다시 꺼내 보는 습관** — 전교 1등이 가장 잘하는 게 복습이에요.\n\n### 영어책 읽기 3원칙 (2026-10-25)\n- 한 권에서 모든 걸 뽑아내지 않기 — 이해도 100%가 정상이 아니에요.\n- 복퀴즈의 함정 — 매번 확인 퀴즈를 하면 재미가 의무가 돼요.\n- 책 레벨 무리하지 않기 — 황금 비율 3-5-2 또는 4-4-2(쉬운-딱 맞는-어려운).\n- 이 셋보다 중요한 건 양이에요.'
+        },
+        {
+          id: 'hp-mom',
+          title: '5) 엄마에게 해 주고 싶은 말 (2026-10-15)',
+          sub: '기운 빠지는 날 꺼내 보기',
+          body: '- "당신이 힘든 건 잘못 살아왔기 때문이 아니라 **오래 버텨 왔기 때문**이에요."\n- "아이를 챙기면서 나를 잃어 가고 있었다." — 아이 간식은 챙기고 내 끼니는 대충 넘긴 날\n- "내가 잘 버티는 건 힘이 남아서가 아니라 무너질 수 없어서."\n- "\'괜찮아\' 대신 \'사실은 나 힘들어\'라고 말해 주세요."\n- "엄마는 성질 난 게 아니라 지친 거예요."\n- "수고했어요. 편한 날보다 힘든 날이 많았던 당신, 정말 수고했어요."\n- 함께 소개된 책: 『서툰 엄마 처방전』(카시오페아) · 사춘기 편은 『사춘기 아이와 대화하는 법은 따로 있습니다』(포레스트북스)'
+        },
+        {
+          id: 'hp-house',
+          title: '6) 우리 집에서 바로 쓰기',
+          sub: '민국(초1) · 이준(유치원)',
+          body: '### 민국이 (초1)\n- 숙제·준비물 확인을 엄마가 대신하지 않고 **"오늘 할 일 중에 뭐가 남았어?"**로 바꿔 보기.\n- 수학 문제에서 "무엇을 구하는지 밑줄 그어봐" — 지금 배우는 단원 하나에만 붙여 보기.\n- 책은 리더스(Peanuts·Judy Moody and Friends)부터, 재미있어 하면 Dragon Masters로 이어 가기.\n\n### 이준이 (유치원)\n- Book Dash·펀리딩 그림책으로 짧게 매일 한 권. 단어·해석 없이 그림과 소리로만.\n- 파닉스는 Ready to Read Phonics Plus 1단계(Kākano)에서 한 권씩.\n\n### 엄마(나)\n- 글쓰기 교재(인천교육청 503번)에서 1~2학년 \'일기쓰기\'부터 인쇄해 두기.\n- 덜 싸우는 말 표를 냉장고에 붙여 두고, 하루 한 줄만 바꿔 보기.'
+        }
+      ],
+      links: [
+        { label: '📚 정리본 — 효린파파 통합 정리', url: 'https://www.threads.com/@hyorin_papa2' },
+        { label: '🧵 자기주도성 편', url: 'https://www.threads.com/@hyorin_papa2/post/DdXlJMNEj70' },
+        { label: '🧵 공부 말투 9가지 편', url: 'https://www.threads.com/@hyorin_papa2/post/DdNYa3ZiZjb' },
+        { label: '🧵 영어책 TOP10 2탄', url: 'https://www.threads.com/@hyorin_papa2/post/Ddh91u5iVV6' },
+        { label: '🧵 엄마에게 9문장', url: 'https://www.threads.com/@hyorin_papa2/post/Defq_y2kmIe' },
+        { label: '🔗 서울 핸디 엘리 (서·논술형 평가)', url: 'https://onlib.kr' },
+        { label: '🔗 Book Dash (무료 영어 그림책)', url: 'https://bookdash.org' }
       ]
     }
   ],
