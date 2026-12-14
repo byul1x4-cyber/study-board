@@ -61,6 +61,8 @@
   (`resources`는 📖 교육자료 체크 전용 **별도 필드** — `books`는 건드리지 않고 `setDoc(..., { merge: true })`로 씁니다.)
 - 책 한 권: `{ id, kid(minguk|ijoon), subject(math|english|korean|etc), track(base|side), title, stage, status(doing|waiting|done), memo, order, createdAt, updatedAt }`
 - 2026-12-04 추가: `mg-11 자이스토리 국어` (민국 · korean · base · doing) — 교육자료의 매일 루틴과 같은 날 확정. `tools/add-book-jaisutor.py` 로 1권만 덧붙였고(updateMask `state.books`·`state.updatedAt`), `tools/reset-baseline.py` 기준값에도 mg-11 을 넣어 두었습니다.
+- 2026-12-05 집 보유 교재 24권 일괄 추가 — 민국 `mg-12`~`mg-22` 11권, 이준 `ij-07`~`ij-19` 13권(처음 22권 + 영어 2권 `노부영 사이트워드`·`알파벳리더`). 17권 → 39권 → 41권. `tools/add-books-batch-1205.py`(같은 조건부 PATCH, 제목 중복은 건너뜀), 검증 `tools/verify-books-1205.py` — 기존 41권·다른 필드 전부 그대로, 콘솔 에러 0.
+- 2026-12-05 저녁 추가 3건(같은 조건부 PATCH) — ① 형제 공용 영어를 민국·이준 양쪽에: 민국 `mg-23`~`mg-25`(샤인온 1~3 / 스플래쉬 · 노부영 사이트워드 · 알파벳리더), 이준 `ij-20`~`ij-22`(퍼플머핀 (코스북) · 리드잇유어셀프 (리더스북) · ORT 읽기 — 사용자 요청으로 `ORT 읽기`만 status `doing`). ② 묶음 카드 9개를 낱권 23장으로 분리: 왕수학 실력 1-2·2-1, 왕수학 최상위 1-2·2-1, 꼭알 1·2학년, 핀란드수학 1-1 2권·1-2 1권·1-2 2권, 창의력마당수학 5장(쌓기나무·펜토미노·칠교·거울과 알파벳·시계놀이·거울과 도형놀이), 초등국어 문해력 충전 1·2단계, 기탄 급수한자 7급 1(doing)·7급 2, 생각속수학 스텝 1·2·3, 브레인파워빌더 2·3단계. 분리할 때 `order`만 0..N-1로 다시 매기고 상태·제목·메모·단계는 그대로. 스크립트 `tools/add-books-eng-both-1205.py`·`tools/split-books-1205.py`, 검증 `tools/verify-eng-both-1205.py`(Playwright는 이 작업환경에서 시스템 라이브러리 부재로 실행 불가 — 라이브는 브라우저 툴로 확인). 41권 → 46권 → 57권.
 - `onSnapshot`으로 폰·태블릿이 실시간으로 같은 목록을 봅니다. 인터넷이 끊기면 이 기기(localStorage)에 먼저 저장하고, 연결되면 서버로 올립니다.
 
 ## 보안

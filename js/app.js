@@ -4,7 +4,7 @@
 
   var KID = {
     minguk: { label: '민국', icon: '👦', age: '초1' },
-    ijoon:  { label: '이준', icon: '👶', age: '5세' }
+    ijoon:  { label: '이준', icon: '👶', age: '6세' }
   };
   var SUBJ = {
     math:    { label: '수학', icon: '🔢' },
@@ -231,8 +231,8 @@
       { id: 'books', cats: ['books'], icon: '📚', title: '엄마표 전집 · 독서 풀 리스트',
         sub: catN + '개 영역 연령순 · 보유/완료 체크 가능', kind: 'books',
         badge: (done ? '✔ ' + done + '/' : '') + c.total + '개' },
-      { id: 'method-gibang', cats: ['method'], icon: '📚', title: '지방아줌마 · 에이스준태 공부법 총정리',
-        sub: 'A4 20쪽 PDF + ①~⑤편·초중등 수학 원문 전체', kind: 'method', ref: 'method-gibang' },
+      { id: 'method-gibang', cats: ['method'], icon: '📚', title: '지방아줌마 공부법 완전판 — 목차별',
+        sub: '책자 차례 그대로 18절 + 부록 · A4 28쪽 PDF', kind: 'method', ref: 'method-gibang' },
       { id: 'lib-sci-roadmap', cats: ['subject', 'roadmap'], icon: '🔬', title: '사공방 과학 로드맵 (22년 개정)',
         sub: '스텝 원장님 공지 · 초1~고등 방향', kind: 'lib', ref: 'l-sci-roadmap', imgs: ['rm-science'] },
       { id: 'lib-society', cats: ['subject'], icon: '🌍', title: '사공방 사회 · 한국사 라인업',
